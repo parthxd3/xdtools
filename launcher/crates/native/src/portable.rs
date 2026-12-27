@@ -110,6 +110,13 @@ impl Drop for Staging {
     }
 }
 
+/// Whether `file` is a Windows program (starts with `MZ`) rather than an archive.
+fn is_program(file: &Path) -> bool {
+    use std::io::Read;
+    let mut magic = [0u8; 2];
+    std::fs::File::open(file).and_then(|mut f| f.read_exact(&mut magic)).is_ok() && magic == *b"MZ"
+}
+
 fn extract(file: &Path, destination: &Path) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
     use std::io::{BufReader, BufWriter, Read, Write};
     let file = BufReader::with_capacity(IO_BUF_SIZE, std::fs::File::open(file).map_err(|e| e.to_string())?);
@@ -278,7 +285,15 @@ fn install_with_authentication(
     let staging = Staging(staging);
     let unpacked = staging.0.join("unpacked");
     std::fs::create_dir(&unpacked).map_err(|e| e.to_string())?;
-    let (files, entries) = extract(file, &unpacked)?;
+    // XDTools publishes each app as one program file, not an archive: a package that starts with
+    // the Windows program signature is placed as `<id>.exe`; anything else is unpacked as a ZIP.
+    let (files, entries) = if is_program(file) {
+        let name = PathBuf::from(format!("{}.exe", app.id));
+        std::fs::copy(file, unpacked.join(&name)).map_err(|e| e.to_string())?;
+        (vec![name.clone()], vec![name])
+    } else {
+        extract(file, &unpacked)?
+    };
     check_layout(&files, &entries)?;
     let _held_verified_executables = authenticate.map(|verify| verify(&unpacked, &files)).transpose()?;
     // Accept both a flat layout (files at the ZIP root) and a single wrapper-folder layout,

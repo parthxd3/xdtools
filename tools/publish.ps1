@@ -5,8 +5,8 @@
 #   powershell -File tools\publish.ps1 -PackageOnly       # make the zips, installers and catalog, upload nothing
 #
 # What it does, in this order:
-#   1. zips each dist\<app>\<app>.exe (with the app's license and notice files) as
-#      dist\packages\<app>-<version>-windows-x64-portable.zip
+#   1. names each dist\<app>\<app>.exe for the release (license files go to licenses\<app>\):
+#      dist\packages\<app>-<version>-windows-x64-portable.exe
 #   2. writes the download links, sizes and SHA-256 sums into launcher\catalog\launcher-catalog.toml
 #      and signs it (tools\sign-catalog.mjs)
 #   3. rebuilds the launcher, which carries a copy of that catalog, and zips it too
@@ -16,7 +16,7 @@
 #   6. commits and pushes the repository, which makes the new catalog live for every launcher
 #
 # Needs: git and gh (signed in: gh auth login), node, python, cargo, and the .NET SDK for the installers.
-param([string[]] $Only, [switch] $PackageOnly, [string] $Repo = 'xdtools')
+param([string[]] $Only, [switch] $PackageOnly, [switch] $WithInstallers, [string] $Repo = 'xdtools')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -45,21 +45,19 @@ function New-Package([string] $id, [string] $sourceDir) {
     $version = (Get-Item $exe).VersionInfo.ProductVersion
     if ($version -notmatch '^\d+\.\d+\.\d+') { throw "$id.exe has no usable version ('$version')" }
     $version = $version.Trim()
-    $stage = Join-Path $pkgs "_stage\$id"
-    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-    New-Item -ItemType Directory -Force $stage | Out-Null
-    Copy-Item $exe $stage
-    # The licenses require their text and the upstream notice to travel with the program.
-    $names = @("$id.exe")
-    foreach ($doc in 'LICENSE-APACHE', 'LICENSE-MIT', 'NOTICE') {
-        $src = Join-Path $sourceDir $doc
-        if (Test-Path $src) { Copy-Item $src (Join-Path $stage "$doc.txt"); $names += "$doc.txt" }
-    }
-    $asset = "$id-$version-windows-x64-portable.zip"
+    # The release holds one file per program: the .exe itself, named so that the launcher knows
+    # which app, version and platform it is. People can also download and run it directly.
+    $asset = "$id-$version-windows-x64-portable.exe"
     $zip = Join-Path $pkgs $asset
     if (Test-Path $zip) { Remove-Item $zip -Force }
-    # tar writes forward-slash entry names, which the launcher's unpacker requires.
-    Invoke-Checked "zip $id" { tar.exe -a -c -f $zip -C $stage @names }
+    try { New-Item -ItemType HardLink -Path $zip -Target $exe -ErrorAction Stop | Out-Null } catch { Copy-Item $exe $zip }
+    # The licenses require their text and the upstream notice to stay available: they go in the repository.
+    $lic = Join-Path $root "licenses\$id"
+    New-Item -ItemType Directory -Force $lic | Out-Null
+    foreach ($doc in 'LICENSE-APACHE', 'LICENSE-MIT', 'NOTICE') {
+        $src = Join-Path $sourceDir $doc
+        if (Test-Path $src) { Copy-Item $src (Join-Path $lic "$doc.txt") -Force }
+    }
     [pscustomobject]@{
         id = $id; version = $version; asset = $asset; zip = $zip
         size_bytes = (Get-Item $zip).Length
@@ -99,8 +97,11 @@ $launcher | Add-Member tag $tag
 # 4. Setup installers, for people who want a program installed rather than a bare .exe.
 $all = @($released) + $launcher
 $setups = @{}
-& (Join-Path $PSScriptRoot 'make-installers.ps1') -Only ($all | ForEach-Object { $_.id }) | ForEach-Object { $setups[$_.id] = $_ }
-foreach ($p in $all) { if (-not $setups[$p.id]) { throw "no installer was made for $($p.id)" } }
+# Setup installers are optional (-WithInstallers); by default the release holds only .exe files.
+if ($WithInstallers) {
+    & (Join-Path $PSScriptRoot 'make-installers.ps1') -Only ($all | ForEach-Object { $_.id }) | ForEach-Object { $setups[$_.id] = $_ }
+    foreach ($p in $all) { if (-not $setups[$p.id]) { throw "no installer was made for $($p.id)" } }
+}
 
 if ($PackageOnly) { "Packages are in $pkgs. Nothing was uploaded."; return }
 
@@ -122,14 +123,13 @@ try {
     # GitHub only accepts a release in a repository that already has a commit.
     if (-not (Test-Native { & $git ls-remote --exit-code origin main })) { Invoke-Checked 'git push' { & $git push -u origin main } }
 
-    # 6. One release that holds everything: each installer, each package the launcher installs, and each bare .exe.
-    $files = @(); foreach ($p in $all) { $files += $setups[$p.id].msi; $files += $p.zip; $files += (Join-Path $dist "$($p.id)\$($p.id).exe") }
-    $rows = $all | ForEach-Object { "| $($setups[$_.id].name) | $($_.version) | ``$(Split-Path -Leaf $setups[$_.id].msi)`` | ``$($setups[$_.id].sha256)`` |" }
-    $notes = @("Every XDTools program for Windows (x64) in one place.", '',
-        "Start with **$(Split-Path -Leaf $setups[$launcher.id].msi)**: it installs XDTools Launcher, which lists the apps and installs the ones you pick.",
-        "Each app also has its own ``-setup.msi`` installer. They install for you only (no administrator prompt), add a Start menu shortcut and can be removed from Windows' *Installed apps*.",
-        "Each ``.exe`` runs on its own without installing. The ``-portable.zip`` files are what the launcher downloads.", '',
-        '| Program | Version | Installer | SHA-256 of the installer |', '| --- | --- | --- | --- |') + $rows
+    # 6. One release that holds every program as a single .exe.
+    $files = @(); foreach ($p in $all) { $files += $p.zip; if ($setups[$p.id]) { $files += $setups[$p.id].msi } }
+    $rows = $all | ForEach-Object { "| $($_.id) | $($_.version) | ``$($_.asset)`` | ``$($_.sha256)`` |" }
+    $notes = @("Every XDTools program for Windows (x64) in one place. Each file is the program itself: download it and run it.", '',
+        "Start with **$($launcher.asset)**: XDTools Launcher lists the apps, installs the ones you pick and tells you when a newer one is out.",
+        "License and notice texts for every program are in the repository's ``licenses`` folder.", '',
+        '| Program | Version | File | SHA-256 |', '| --- | --- | --- | --- |') + $rows
     $notesFile = Join-Path $pkgs 'release-notes.md'
     [IO.File]::WriteAllLines($notesFile, [string[]]$notes, $utf8)
     Invoke-Checked "release $tag" { & $gh release create $tag @files --repo $slug --title "XDTools $($tag -replace '^xdtools-','')" --notes-file $notesFile --latest }

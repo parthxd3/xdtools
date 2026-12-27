@@ -73,7 +73,7 @@ impl PackageKind {
     pub fn label(self) -> &'static str {
         match self {
             Self::Msi => "Installer (.msi)",
-            Self::PortableZip => "Portable (.zip)",
+            Self::PortableZip => "Portable (.exe)",
             Self::Dmg => "Disk image (.dmg)",
             Self::AppImage => "AppImage",
             Self::Deb => "Debian package (.deb)",
@@ -88,7 +88,8 @@ impl PackageKind {
     fn suffix(self) -> &'static str {
         match self {
             Self::Msi => ".msi",
-            Self::PortableZip => "-portable.zip",
+            // XDTools: the portable package is the program itself, so it also runs when downloaded by hand.
+            Self::PortableZip => "-portable.exe",
             Self::Dmg => ".dmg",
             Self::AppImage => ".AppImage",
             Self::Deb => ".deb",
@@ -261,14 +262,18 @@ fn strip_package_kind(name: &str) -> Option<(PackageKind, &str)> {
     // Dispatched by final byte; all `PackageKind::suffix` values are mutually suffix-disjoint.
     let candidate = match *name.as_bytes().last()? {
         b'i' => PackageKind::Msi,
-        b'p' => PackageKind::PortableZip,
         b'g' => {
             if let Some(base) = name.strip_suffix(PackageKind::Dmg.suffix()) {
                 return Some((PackageKind::Dmg, base));
             }
             PackageKind::FreeBsdPkg
         }
-        b'e' => PackageKind::AppImage,
+        b'e' => {
+            if let Some(base) = name.strip_suffix(PackageKind::PortableZip.suffix()) {
+                return Some((PackageKind::PortableZip, base));
+            }
+            PackageKind::AppImage
+        }
         b'b' => PackageKind::Deb,
         b'm' => PackageKind::Rpm,
         b't' => PackageKind::ArchPkg,

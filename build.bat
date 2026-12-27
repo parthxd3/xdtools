@@ -7,6 +7,9 @@ rem   build.bat launcher        build only the launcher
 rem   build.bat installers      make a setup installer (.msi) for every built program
 rem   build.bat installers xdphoto xdtools-launcher     only for the named ones
 rem
+rem Several apps are built at the same time: 2 on a PC with 24-47 GB of memory, 3 with more.
+rem To choose yourself:   set XDTOOLS_JOBS=3   and then run build.bat
+rem
 rem Finished programs are copied to  dist\<app>\<app>.exe
 rem Installers are written to        dist\packages\<app>-<version>-windows-x64-setup.msi
 rem Build logs are written to        dist\logs\<app>.log
