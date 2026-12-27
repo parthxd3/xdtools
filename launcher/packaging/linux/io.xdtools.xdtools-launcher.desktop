@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=XDTools Launcher
+GenericName=App Launcher
+Comment=Install, update and launch the XDTools Suite
+Exec=xdtools-launcher
+TryExec=xdtools-launcher
+Icon=io.xdtools.xdtools-launcher
+Terminal=false
+StartupNotify=true
+StartupWMClass=io.xdtools.xdtools-launcher
+Categories=Utility;PackageManager;
+Keywords=xdtools;craft;launcher;installer;updater;xdphoto;xdfilm;apps;

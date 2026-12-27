@@ -1,0 +1,1254 @@
+{
+  "apps": {
+    "xdanimate": {
+      "default_branch": "main",
+      "display_name": "XDAnimate",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdanimate-bin",
+          "entrypoint": "xdanimate"
+        },
+        "macos-aarch64": {
+          "binary": "XDAnimate Nightly.app/Contents/MacOS/XDAnimate",
+          "entrypoint": "XDAnimate Nightly.app/Contents/MacOS/XDAnimate"
+        },
+        "windows-x86_64": {
+          "binary": "xdanimate.exe",
+          "entrypoint": "xdanimate.exe"
+        }
+      },
+      "env_prefix": "XDANIMATE",
+      "note": "XDAnimate nightly-v1 Windows x86_64 GUI ZIP (xdanimate.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdanimate) with xdanimate-bin beside it, and macOS aarch64 notarized app ZIP (XDAnimate Nightly.app), published together in one release.",
+      "repository": "storytold/xdanimate",
+      "targets": [
+        {
+          "asset_pattern": "xdanimate-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdanimate.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdanimate-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdanimate.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdanimate-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdanimate.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdtools": {
+      "default_branch": "main",
+      "note": "Public Studio uses custom OS publish workflows, not the shared Rust release caller; adapter remains separate/unimplemented.",
+      "repository": "storytold/xdtools",
+      "targets": []
+    },
+    "xdcad": {
+      "default_branch": "main",
+      "display_name": "XDCad",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdcad-bin",
+          "entrypoint": "xdcad"
+        },
+        "macos-aarch64": {
+          "binary": "XDCad Nightly.app/Contents/MacOS/XDCad",
+          "entrypoint": "XDCad Nightly.app/Contents/MacOS/XDCad"
+        },
+        "windows-x86_64": {
+          "binary": "xdcad.exe",
+          "entrypoint": "xdcad.exe"
+        }
+      },
+      "env_prefix": "XDCAD",
+      "note": "XDCad nightly-v1 Windows x86_64 GUI ZIP (xdcad.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdcad) with xdcad-bin beside it, and macOS aarch64 notarized app ZIP (XDCad Nightly.app), published together in one release.",
+      "repository": "storytold/xdcad",
+      "targets": [
+        {
+          "asset_pattern": "xdcad-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdcad.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdcad-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdcad.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdcad-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdcad.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdanything": {
+      "default_branch": "main",
+      "display_name": "XDAnything",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdanything-bin",
+          "entrypoint": "xdanything"
+        },
+        "macos-aarch64": {
+          "binary": "XDAnything Nightly.app/Contents/MacOS/XDAnything",
+          "entrypoint": "XDAnything Nightly.app/Contents/MacOS/XDAnything"
+        },
+        "windows-x86_64": {
+          "binary": "xdanything.exe",
+          "entrypoint": "xdanything.exe"
+        }
+      },
+      "env_prefix": "XDANYTHING",
+      "note": "XDAnything nightly-v1 Windows x86_64 GUI ZIP (xdanything.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdanything) with xdanything-bin beside it, and macOS aarch64 notarized app ZIP (XDAnything Nightly.app), published together in one release.",
+      "repository": "storytold/xdanything",
+      "targets": [
+        {
+          "asset_pattern": "xdanything-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdanything.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdanything-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdanything.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdanything-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdanything.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "craft-launcher": {
+      "default_branch": "main",
+      "note": "No source-vetted isolated package/profile adapter yet; build artifacts are not Launcher-installable.",
+      "repository": "storytold/craft-launcher",
+      "targets": []
+    },
+    "xdslides": {
+      "default_branch": "main",
+      "display_name": "XDSlides",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdslides-bin",
+          "entrypoint": "xdslides"
+        },
+        "macos-aarch64": {
+          "binary": "XDSlides Nightly.app/Contents/MacOS/XDSlides",
+          "entrypoint": "XDSlides Nightly.app/Contents/MacOS/XDSlides"
+        },
+        "windows-x86_64": {
+          "binary": "xdslides.exe",
+          "entrypoint": "xdslides.exe"
+        }
+      },
+      "env_prefix": "XDSLIDES",
+      "note": "XDSlides nightly-v1 Windows x86_64 GUI ZIP (xdslides.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdslides) with xdslides-bin beside it, and macOS aarch64 notarized app ZIP (XDSlides Nightly.app), published together in one release.",
+      "repository": "storytold/xdslides",
+      "targets": [
+        {
+          "asset_pattern": "xdslides-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdslides.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdslides-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdslides.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdslides-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdslides.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdlayout": {
+      "default_branch": "main",
+      "display_name": "XDLayout",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdlayout-bin",
+          "entrypoint": "xdlayout"
+        },
+        "macos-aarch64": {
+          "binary": "XDLayout Nightly.app/Contents/MacOS/XDLayout",
+          "entrypoint": "XDLayout Nightly.app/Contents/MacOS/XDLayout"
+        },
+        "windows-x86_64": {
+          "binary": "xdlayout.exe",
+          "entrypoint": "xdlayout.exe"
+        }
+      },
+      "env_prefix": "XDLAYOUT",
+      "note": "XDLayout nightly-v1 Windows x86_64 GUI ZIP (xdlayout.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdlayout) with xdlayout-bin beside it, and macOS aarch64 notarized app ZIP (XDLayout Nightly.app), published together in one release.",
+      "repository": "storytold/xdlayout",
+      "targets": [
+        {
+          "asset_pattern": "xdlayout-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdlayout.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdlayout-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdlayout.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdlayout-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdlayout.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdeffects": {
+      "default_branch": "main",
+      "display_name": "XDEffects",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdeffects-bin",
+          "entrypoint": "xdeffects"
+        },
+        "macos-aarch64": {
+          "binary": "XDEffects Nightly.app/Contents/MacOS/XDEffects",
+          "entrypoint": "XDEffects Nightly.app/Contents/MacOS/XDEffects"
+        },
+        "windows-x86_64": {
+          "binary": "xdeffects.exe",
+          "entrypoint": "xdeffects.exe"
+        }
+      },
+      "env_prefix": "XDEFFECTS",
+      "note": "XDEffects nightly-v1 Windows x86_64 GUI ZIP (xdeffects.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdeffects) with xdeffects-bin beside it, and macOS aarch64 notarized app ZIP (XDEffects Nightly.app), published together in one release.",
+      "repository": "storytold/xdeffects",
+      "targets": [
+        {
+          "asset_pattern": "xdeffects-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdeffects.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdeffects-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdeffects.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdeffects-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdeffects.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdinterface": {
+      "default_branch": "main",
+      "display_name": "XDInterface",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdinterface-bin",
+          "entrypoint": "xdinterface"
+        },
+        "macos-aarch64": {
+          "binary": "XDInterface Nightly.app/Contents/MacOS/XDInterface",
+          "entrypoint": "XDInterface Nightly.app/Contents/MacOS/XDInterface"
+        },
+        "windows-x86_64": {
+          "binary": "xdinterface.exe",
+          "entrypoint": "xdinterface.exe"
+        }
+      },
+      "env_prefix": "XDINTERFACE",
+      "note": "XDInterface nightly-v1 Windows x86_64 GUI ZIP (xdinterface.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdinterface) with xdinterface-bin beside it, and macOS aarch64 notarized app ZIP (XDInterface Nightly.app), published together in one release.",
+      "repository": "storytold/xdinterface",
+      "targets": [
+        {
+          "asset_pattern": "xdinterface-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdinterface.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdinterface-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdinterface.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdinterface-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdinterface.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdfilm": {
+      "default_branch": "main",
+      "display_name": "XDFilm",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdfilm-bin",
+          "entrypoint": "xdfilm"
+        },
+        "macos-aarch64": {
+          "binary": "XDFilm Nightly.app/Contents/MacOS/XDFilm",
+          "entrypoint": "XDFilm Nightly.app/Contents/MacOS/XDFilm"
+        },
+        "windows-x86_64": {
+          "binary": "xdfilm.exe",
+          "entrypoint": "xdfilm.exe"
+        }
+      },
+      "env_prefix": "XDFILM",
+      "note": "XDFilm nightly-v1 Windows x86_64 GUI ZIP (xdfilm.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdfilm) with xdfilm-bin beside it, and macOS aarch64 notarized app ZIP (XDFilm Nightly.app), published together in one release.",
+      "repository": "storytold/xdfilm",
+      "targets": [
+        {
+          "asset_pattern": "xdfilm-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdfilm.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdfilm-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdfilm.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdfilm-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdfilm.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdsheets": {
+      "default_branch": "main",
+      "display_name": "XDSheets",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdsheets-bin",
+          "entrypoint": "xdsheets"
+        },
+        "macos-aarch64": {
+          "binary": "XDSheets Nightly.app/Contents/MacOS/XDSheets",
+          "entrypoint": "XDSheets Nightly.app/Contents/MacOS/XDSheets"
+        },
+        "windows-x86_64": {
+          "binary": "xdsheets.exe",
+          "entrypoint": "xdsheets.exe"
+        }
+      },
+      "env_prefix": "XDSHEETS",
+      "note": "XDSheets nightly-v1 Windows x86_64 GUI ZIP (xdsheets.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdsheets) with xdsheets-bin beside it, and macOS aarch64 notarized app ZIP (XDSheets Nightly.app), published together in one release.",
+      "repository": "storytold/xdsheets",
+      "targets": [
+        {
+          "asset_pattern": "xdsheets-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdsheets.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdsheets-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdsheets.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdsheets-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdsheets.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdlight": {
+      "default_branch": "main",
+      "display_name": "XDLight",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdlight-bin",
+          "entrypoint": "xdlight"
+        },
+        "macos-aarch64": {
+          "binary": "XDLight Nightly.app/Contents/MacOS/XDLight",
+          "entrypoint": "XDLight Nightly.app/Contents/MacOS/XDLight"
+        },
+        "windows-x86_64": {
+          "binary": "xdlight.exe",
+          "entrypoint": "xdlight.exe"
+        }
+      },
+      "env_prefix": "XDLIGHT",
+      "note": "XDLight nightly-v1 Windows x86_64 GUI ZIP (xdlight.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdlight) with xdlight-bin beside it, and macOS aarch64 notarized app ZIP (XDLight Nightly.app), published together in one release.",
+      "repository": "storytold/xdlight",
+      "targets": [
+        {
+          "asset_pattern": "xdlight-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdlight.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdlight-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdlight.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdlight-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdlight.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdbeats": {
+      "default_branch": "main",
+      "display_name": "XDBeats",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdbeats-bin",
+          "entrypoint": "xdbeats"
+        },
+        "macos-aarch64": {
+          "binary": "XDBeats Nightly.app/Contents/MacOS/XDBeats",
+          "entrypoint": "XDBeats Nightly.app/Contents/MacOS/XDBeats"
+        },
+        "windows-x86_64": {
+          "binary": "xdbeats.exe",
+          "entrypoint": "xdbeats.exe"
+        }
+      },
+      "env_prefix": "XDBEATS",
+      "initial_nightly_version": "0.1.1",
+      "note": "XDBeats nightly-v1 Windows x86_64 GUI ZIP (xdbeats.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdbeats) with xdbeats-bin beside it, and macOS aarch64 notarized app ZIP (XDBeats Nightly.app), published together in one release.",
+      "repository": "storytold/xdbeats",
+      "targets": [
+        {
+          "asset_pattern": "xdbeats-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdbeats.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdbeats-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdbeats.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdbeats-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdbeats.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdmaterial": {
+      "default_branch": "main",
+      "display_name": "XDMaterial",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdmaterial-bin",
+          "entrypoint": "xdmaterial"
+        },
+        "macos-aarch64": {
+          "binary": "XDMaterial Nightly.app/Contents/MacOS/XDMaterial",
+          "entrypoint": "XDMaterial Nightly.app/Contents/MacOS/XDMaterial"
+        },
+        "windows-x86_64": {
+          "binary": "xdmaterial.exe",
+          "entrypoint": "xdmaterial.exe"
+        }
+      },
+      "env_prefix": "XDMATERIAL",
+      "note": "XDMaterial nightly-v1 Windows x86_64 GUI ZIP (xdmaterial.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdmaterial) with xdmaterial-bin beside it, and macOS aarch64 notarized app ZIP (XDMaterial Nightly.app), published together in one release.",
+      "repository": "storytold/xdmaterial",
+      "targets": [
+        {
+          "asset_pattern": "xdmaterial-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdmaterial.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdmaterial-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdmaterial.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdmaterial-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdmaterial.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdpdf": {
+      "default_branch": "main",
+      "display_name": "XDPdf",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdpdf-bin",
+          "entrypoint": "xdpdf"
+        },
+        "macos-aarch64": {
+          "binary": "XDPdf Nightly.app/Contents/MacOS/XDPdf",
+          "entrypoint": "XDPdf Nightly.app/Contents/MacOS/XDPdf"
+        },
+        "windows-x86_64": {
+          "binary": "xdpdf.exe",
+          "entrypoint": "xdpdf.exe"
+        }
+      },
+      "env_prefix": "XDPDF",
+      "note": "XDPdf nightly-v1 Windows x86_64 GUI ZIP (xdpdf.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdpdf) with xdpdf-bin beside it, and macOS aarch64 notarized app ZIP (XDPdf Nightly.app), published together in one release.",
+      "repository": "storytold/xdpdf",
+      "targets": [
+        {
+          "asset_pattern": "xdpdf-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdpdf.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdpdf-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdpdf.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdpdf-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdpdf.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdphoto": {
+      "default_branch": "main",
+      "display_name": "XDPhoto",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdphoto",
+          "entrypoint": "xdphoto"
+        },
+        "macos-aarch64": {
+          "binary": "XDPhoto Nightly.app/Contents/MacOS/XDPhoto",
+          "entrypoint": "XDPhoto Nightly.app/Contents/MacOS/XDPhoto"
+        },
+        "windows-x86_64": {
+          "binary": "xdphoto.exe",
+          "entrypoint": "xdphoto.exe"
+        }
+      },
+      "env_prefix": "XDPHOTO",
+      "note": "Photo nightly-v1 Windows x86_64 GUI ZIP, Linux x86_64 GUI tar.gz (OpenPGP detached .asc, stable key) and macOS aarch64 notarized app ZIP, published together in one release. Production signing and publication stay off until the app caller opts in.",
+      "repository": "storytold/xdphoto",
+      "targets": [
+        {
+          "asset_pattern": "xdphoto-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdphoto.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdphoto-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdphoto.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdphoto-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdphoto.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdaudio": {
+      "default_branch": "main",
+      "display_name": "XDAudio",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdaudio-bin",
+          "entrypoint": "xdaudio"
+        },
+        "macos-aarch64": {
+          "binary": "XDAudio Nightly.app/Contents/MacOS/XDAudio",
+          "entrypoint": "XDAudio Nightly.app/Contents/MacOS/XDAudio"
+        },
+        "windows-x86_64": {
+          "binary": "xdaudio.exe",
+          "entrypoint": "xdaudio.exe"
+        }
+      },
+      "env_prefix": "XDAUDIO",
+      "note": "XDAudio nightly-v1 Windows x86_64 GUI ZIP (xdaudio.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdaudio) with xdaudio-bin beside it, and macOS aarch64 notarized app ZIP (XDAudio Nightly.app), published together in one release.",
+      "repository": "storytold/xdaudio",
+      "targets": [
+        {
+          "asset_pattern": "xdaudio-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdaudio.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdaudio-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdaudio.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdaudio-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdaudio.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdstencil": {
+      "default_branch": "main",
+      "initial_nightly_version": "0.1.0",
+      "display_name": "XDStencil",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdstencil-bin",
+          "entrypoint": "xdstencil"
+        },
+        "macos-aarch64": {
+          "binary": "XDStencil Nightly.app/Contents/MacOS/XDStencil",
+          "entrypoint": "XDStencil Nightly.app/Contents/MacOS/XDStencil"
+        },
+        "windows-x86_64": {
+          "binary": "xdstencil.exe",
+          "entrypoint": "xdstencil.exe"
+        }
+      },
+      "env_prefix": "XDSTENCIL",
+      "note": "XDStencil nightly-v1 Windows x86_64 GUI ZIP (xdstencil.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdstencil) with xdstencil-bin beside it, and macOS aarch64 notarized app ZIP (XDStencil Nightly.app), published together in one release.",
+      "repository": "storytold/xdstencil",
+      "targets": [
+        {
+          "asset_pattern": "xdstencil-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdstencil.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdstencil-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdstencil.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdstencil-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdstencil.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdtexture": {
+      "default_branch": "main",
+      "display_name": "XDTexture",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdtexture-bin",
+          "entrypoint": "xdtexture"
+        },
+        "macos-aarch64": {
+          "binary": "XDTexture Nightly.app/Contents/MacOS/XDTexture",
+          "entrypoint": "XDTexture Nightly.app/Contents/MacOS/XDTexture"
+        },
+        "windows-x86_64": {
+          "binary": "xdtexture.exe",
+          "entrypoint": "xdtexture.exe"
+        }
+      },
+      "env_prefix": "XDTEXTURE",
+      "note": "XDTexture nightly-v1 Windows x86_64 GUI ZIP (xdtexture.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdtexture) with xdtexture-bin beside it, and macOS aarch64 notarized app ZIP (XDTexture Nightly.app), published together in one release.",
+      "repository": "storytold/xdtexture",
+      "targets": [
+        {
+          "asset_pattern": "xdtexture-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdtexture.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdtexture-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdtexture.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdtexture-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdtexture.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdvector": {
+      "default_branch": "main",
+      "display_name": "XDVector",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdvector-bin",
+          "entrypoint": "xdvector"
+        },
+        "macos-aarch64": {
+          "binary": "XDVector Nightly.app/Contents/MacOS/XDVector",
+          "entrypoint": "XDVector Nightly.app/Contents/MacOS/XDVector"
+        },
+        "windows-x86_64": {
+          "binary": "xdvector.exe",
+          "entrypoint": "xdvector.exe"
+        }
+      },
+      "env_prefix": "XDVECTOR",
+      "note": "XDVector nightly-v1 Windows x86_64 GUI ZIP (xdvector.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdvector) with xdvector-bin beside it, and macOS aarch64 notarized app ZIP (XDVector Nightly.app), published together in one release.",
+      "repository": "storytold/xdvector",
+      "targets": [
+        {
+          "asset_pattern": "xdvector-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdvector.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdvector-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdvector.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdvector-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdvector.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    },
+    "xdwriter": {
+      "default_branch": "main",
+      "display_name": "XDWriter",
+      "entrypoints": {
+        "linux-x86_64": {
+          "binary": "xdwriter-bin",
+          "entrypoint": "xdwriter"
+        },
+        "macos-aarch64": {
+          "binary": "XDWriter Nightly.app/Contents/MacOS/XDWriter",
+          "entrypoint": "XDWriter Nightly.app/Contents/MacOS/XDWriter"
+        },
+        "windows-x86_64": {
+          "binary": "xdwriter.exe",
+          "entrypoint": "xdwriter.exe"
+        }
+      },
+      "env_prefix": "XDWRITER",
+      "note": "XDWriter nightly-v1 Windows x86_64 GUI ZIP (xdwriter.exe at the archive root), Linux x86_64 GUI tar.gz started through the canonical launcher (xdwriter) with xdwriter-bin beside it, and macOS aarch64 notarized app ZIP (XDWriter Nightly.app), published together in one release.",
+      "repository": "storytold/xdwriter",
+      "targets": [
+        {
+          "asset_pattern": "xdwriter-{version}-windows-x86_64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdwriter.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "portable_zip",
+            "os": "windows"
+          }
+        },
+        {
+          "asset_pattern": "xdwriter-{version}-linux-x86_64-nightly.tar.gz",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdwriter.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "x86_64",
+            "format": "tar_gz",
+            "os": "linux"
+          }
+        },
+        {
+          "asset_pattern": "xdwriter-{version}-macos-aarch64-nightly.zip",
+          "isolation": {
+            "associations": "none",
+            "package_identity": "io.xdtools.xdwriter.nightly",
+            "profile_contract": "nightly",
+            "profile_version": 1
+          },
+          "target": {
+            "arch": "aarch64",
+            "format": "portable_zip",
+            "os": "macos"
+          }
+        }
+      ]
+    }
+  },
+  "schema": "craft-nightly-registry/v1"
+}

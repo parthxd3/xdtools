@@ -1,0 +1,6 @@
+[alias]
+xtask = "run -p xtask --"
+
+# XDTools builds its app list from the signed catalog in this repository, never from the network.
+[env]
+XDTOOLS_CATALOG_DIR = { value = "catalog", relative = true }

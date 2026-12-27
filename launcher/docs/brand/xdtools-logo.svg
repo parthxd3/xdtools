@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 1038.05 108" role="img" aria-label="XDTools">
+  <title>XDTools</title>
+  <g>
+    <g transform="scale(0.14970) translate(-178 -178)"><g fill="none" stroke="#0b0b0c" stroke-width="104" stroke-linecap="round" stroke-linejoin="round"><path d="M232,272 L552,752" stroke-opacity="0.55"/><path d="M232,752 L552,272 A240,240 0 0 1 552,752"/></g></g>
+    <g transform="translate(160 0)"><path fill="#0b0b0c" d="M0,0 H30 L104,100 H74 Z M74,0 H104 L30,100 H0 Z"/></g><g transform="translate(298 0)"><path fill="none" stroke="#0b0b0c" stroke-width="24" d="M12,12 H50 A38,38 0 0 1 50,88 H12 Z"/></g><g transform="translate(432 0)"><path fill="#0b0b0c" d="M0,0 H96 V24 H60 V100 H36 V24 H0 Z"/></g><g transform="translate(562 0)"><circle fill="none" stroke="#0b0b0c" stroke-width="24" cx="50" cy="50" r="38"/></g><g transform="translate(696 0)"><circle fill="none" stroke="#0b0b0c" stroke-width="24" cx="50" cy="50" r="38"/></g><g transform="translate(830 0)"><path fill="#0b0b0c" d="M0,0 H24 V76 H80 V100 H0 Z"/></g><g transform="translate(944 0)"><path fill="none" stroke="#0b0b0c" stroke-width="24" d="M80,12 H31 A19,19 0 0 0 31,50 H55 A19,19 0 0 1 55,88 H6"/></g>
+  </g>
+</svg>

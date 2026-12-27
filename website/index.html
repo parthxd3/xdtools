@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XDTools — twenty native creative apps, one launcher</title>
+<meta name="description" content="XDTools is a suite of twenty native, offline creative apps for photo, video, vector, audio, documents and 3D, with one launcher to open them all.">
+<style>
+  :root {
+    --paper: #f3efe6;
+    --ink: #16140f;
+    --muted: #6b655a;
+    --rule: #16140f;
+    --soft: #e6e0d2;
+    --signal: #ff4b1f;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #12110e; --ink: #f1ecdf; --muted: #9a9384; --rule: #f1ecdf; --soft: #23211b; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+  header { border-bottom: 1.5px solid var(--rule); }
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; font-size: 20px; text-decoration: none; }
+  .logo svg { width: 30px; height: 30px; }
+  nav { display: flex; gap: 26px; font: 500 13px/1 var(--mono); text-transform: lowercase; }
+  nav a { text-decoration: none; padding: 8px 0; border-bottom: 1.5px solid transparent; }
+  nav a:hover { border-bottom-color: var(--signal); }
+
+  .hero { display: grid; grid-template-columns: 1.15fr 0.85fr; border-bottom: 1.5px solid var(--rule); }
+  .hero-text { padding: 84px 40px 72px 0; border-right: 1.5px solid var(--rule); }
+  .eyebrow { font: 500 13px/1 var(--mono); color: var(--muted); margin: 0 0 26px; }
+  .eyebrow b { color: var(--signal); font-weight: 500; }
+  h1 { font-size: clamp(44px, 7.2vw, 96px); line-height: 0.94; letter-spacing: -0.045em; margin: 0 0 28px; font-weight: 800; }
+  h1 em { font-style: normal; color: var(--signal); }
+  .lede { font-size: 19px; max-width: 34em; color: var(--muted); margin: 0 0 36px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; padding: 15px 22px; font: 600 15px/1 var(--sans); text-decoration: none; border: 1.5px solid var(--rule); }
+  .btn.primary { background: var(--ink); color: var(--paper); }
+  .btn.primary:hover { background: var(--signal); border-color: var(--signal); color: #fff; }
+  .btn:hover { background: var(--soft); }
+
+  .hero-side { display: grid; grid-template-rows: repeat(4, 1fr); }
+  .fact { padding: 22px 0 22px 32px; border-bottom: 1.5px solid var(--rule); display: flex; flex-direction: column; justify-content: center; }
+  .fact:last-child { border-bottom: 0; }
+  .fact .n { font-size: 44px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  .fact .l { font: 500 12.5px/1.4 var(--mono); color: var(--muted); margin-top: 8px; }
+
+  section { padding: 76px 0; border-bottom: 1.5px solid var(--rule); }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 34px; flex-wrap: wrap; }
+  h2 { font-size: clamp(30px, 4vw, 46px); letter-spacing: -0.035em; line-height: 1; margin: 0; font-weight: 800; }
+  .head p { margin: 0; color: var(--muted); max-width: 30em; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .filters button { font: 500 13px/1 var(--mono); padding: 9px 13px; background: transparent; color: var(--ink); border: 1.5px solid var(--rule); cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1.5px solid var(--rule); border-left: 1.5px solid var(--rule); }
+  .app { border-right: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule); padding: 20px 20px 22px; min-height: 172px; display: flex; flex-direction: column; position: relative; transition: background 0.15s; }
+  .app:hover { background: var(--soft); }
+  .app[hidden] { display: none; }
+  .tile { width: 46px; height: 46px; display: grid; place-items: center; font: 700 15px/1 var(--mono); color: #fff; background: var(--c); margin-bottom: 18px; letter-spacing: -0.02em; }
+  .app h3 { margin: 0 0 4px; font-size: 18px; letter-spacing: -0.02em; }
+  .app h3 span { color: var(--muted); font-weight: 500; }
+  .app p { margin: 0; font-size: 14px; color: var(--muted); }
+  .app .kind { position: absolute; top: 20px; right: 18px; font: 500 11px/1 var(--mono); color: var(--muted); }
+
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1.5px solid var(--rule); }
+  .col { padding: 28px; border-right: 1.5px solid var(--rule); }
+  .col:last-child { border-right: 0; }
+  .col .k { font: 500 12.5px/1 var(--mono); color: var(--signal); margin-bottom: 16px; }
+  .col h3 { margin: 0 0 8px; font-size: 21px; letter-spacing: -0.025em; }
+  .col p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  pre { margin: 0; padding: 22px 24px; background: var(--ink); color: var(--paper); font: 13.5px/1.75 var(--mono); overflow-x: auto; }
+  pre .c { opacity: 0.55; }
+  .build { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 40px; align-items: start; }
+  .build p { color: var(--muted); margin: 0 0 14px; }
+
+  footer { padding: 40px 0 64px; font-size: 14px; color: var(--muted); }
+  footer .row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 40px; }
+  footer strong { color: var(--ink); }
+
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-text { border-right: 0; padding: 56px 0 48px; }
+    .hero-side { grid-template-rows: none; grid-template-columns: repeat(2, 1fr); border-top: 1.5px solid var(--rule); }
+    .fact { padding: 20px 16px 20px 0; }
+    .fact:nth-child(3), .fact:nth-child(4) { border-bottom: 0; }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .cols, .build, footer .row { grid-template-columns: 1fr; }
+    .col { border-right: 0; border-bottom: 1.5px solid var(--rule); }
+    .col:last-child { border-bottom: 0; }
+    nav { display: none; }
+  }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } .wrap { padding: 0 18px; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .app { transition: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top" aria-label="XDTools home">
+      <svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="xdl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f9bff"/><stop offset="1" stop-color="#2f55ee"/></linearGradient></defs><rect x="32" y="32" width="960" height="960" rx="216" fill="url(#xdl)"/><g fill="none" stroke="#fff" stroke-width="104" stroke-linecap="round" stroke-linejoin="round"><path d="M232,272 L552,752" stroke-opacity=".55"/><path d="M232,752 L552,272 A240,240 0 0 1 552,752"/></g></svg>
+      XDTools
+    </a>
+    <nav aria-label="Sections">
+      <a href="#apps">apps</a>
+      <a href="#why">why</a>
+      <a href="#build">build</a>
+      <a href="#credits">credits</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div class="hero-text">
+      <p class="eyebrow"><b>●</b> native · offline · open source</p>
+      <h1>Twenty tools.<br>One <em>bench</em>.</h1>
+      <p class="lede">XDTools is a suite of native creative apps: photo, video, vector, audio, documents and 3D. <strong>No browser shell, no account, no subscription.</strong> One launcher opens all of them.</p>
+      <div class="cta">
+        <a class="btn primary" href="#build">Build it from source</a>
+        <a class="btn" href="#apps">See the twenty apps</a>
+      </div>
+    </div>
+    <div class="hero-side" aria-label="At a glance">
+      <div class="fact"><div class="n">20</div><div class="l">apps in the suite</div></div>
+      <div class="fact"><div class="n">100%</div><div class="l">Rust, drawn on the GPU</div></div>
+      <div class="fact"><div class="n">0</div><div class="l">sign-ins needed to work</div></div>
+      <div class="fact"><div class="n">MIT / Apache-2.0</div><div class="l">yours to read and change</div></div>
+    </div>
+  </div>
+
+  <section id="apps">
+    <div class="wrap">
+      <div class="head">
+        <h2>The apps</h2>
+        <p>Each one is its own program with its own window. Install the ones you use; ignore the rest.</p>
+      </div>
+      <div class="filters" role="group" aria-label="Filter apps by kind">
+        <button type="button" aria-pressed="true" data-f="all">all 20</button>
+        <button type="button" aria-pressed="false" data-f="image">image</button>
+        <button type="button" aria-pressed="false" data-f="motion">motion</button>
+        <button type="button" aria-pressed="false" data-f="audio">audio</button>
+        <button type="button" aria-pressed="false" data-f="office">office</button>
+        <button type="button" aria-pressed="false" data-f="3d">3d &amp; cad</button>
+        <button type="button" aria-pressed="false" data-f="system">system</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="head"><h2>Why it's built this way</h2></div>
+      <div class="cols">
+        <div class="col"><div class="k">01 / native</div><h3>Real programs</h3><p>Every app is compiled Rust drawing straight to the GPU. No Electron, no web view, so it opens fast and stays light on memory.</p></div>
+        <div class="col"><div class="k">02 / offline</div><h3>Your files stay put</h3><p>Nothing needs a server to open, edit or export. Work on a plane, in a studio with no network, or on a machine you keep off the internet.</p></div>
+        <div class="col"><div class="k">03 / open</div><h3>Read every line</h3><p>The whole suite is MIT or Apache-2.0 licensed source. Build it yourself, change what annoys you, keep your build forever.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="build">
+    <div class="wrap build">
+      <div>
+        <div class="head"><h2>Build it</h2></div>
+        <p>XDTools is built locally from source. You need the Rust toolchain and, on Windows, the MSVC build tools.</p>
+        <p>The first build of an app compiles its dependencies and takes a while. After that, rebuilds are quick.</p>
+      </div>
+<pre><span class="c"># one app</span>
+cd apps/xdslides
+cargo build --release -p xdslides
+
+<span class="c"># the launcher</span>
+cd launcher
+cargo build --release -p xdtools-launcher
+
+<span class="c"># rebrand a fresh upstream checkout</span>
+python -I tools/rebrand.py apps/&lt;app&gt;</pre>
+    </div>
+  </section>
+</main>
+
+<footer id="credits">
+  <div class="wrap row">
+    <div><strong>XDTools</strong><br>An independent build. Not affiliated with, sponsored or endorsed by the ArtCraft Team.</div>
+    <div>XDTools is based on the open-source Craft apps and ArtCraft Launcher by the ArtCraft Team and their contributors, used under the MIT / Apache-2.0 licenses. The original copyright, license and notice files ship unchanged with every app's source. Names and logos have been replaced; the ArtCraft name and marks belong to the ArtCraft Team.</div>
+  </div>
+</footer>
+
+<script>
+  const APPS = [
+    ["Photo", "Layered image editing", "image", "#2f7bf5", "Ph"],
+    ["Light", "Non-destructive photo development", "image", "#c98a12", "Li"],
+    ["Vector", "Illustration and vector art", "image", "#e0572b", "Ve"],
+    ["Layout", "Page and print layout", "image", "#c2317a", "La"],
+    ["Interface", "Interface design and prototyping", "image", "#7a4be0", "In"],
+    ["Stencil", "Cutting and plotter prep", "image", "#3d8a5a", "St"],
+    ["Film", "Nonlinear video editing", "motion", "#7b3fe4", "Fi"],
+    ["Effects", "Motion graphics and compositing", "motion", "#5a45d6", "Fx"],
+    ["Animate", "2D animation", "motion", "#d9531e", "An"],
+    ["Audio", "Multitrack recording and mixing", "audio", "#0f9d8a", "Au"],
+    ["Beats", "Loops and beat making", "audio", "#d63a5a", "Be"],
+    ["Writer", "Word processing", "office", "#2a62c9", "Wr"],
+    ["Sheets", "Spreadsheets", "office", "#1e8f4e", "Sh"],
+    ["Slides", "Presentations", "office", "#d1601a", "Sl"],
+    ["PDF", "Read, mark up and edit PDFs", "office", "#c9302c", "Pd"],
+    ["CAD", "2D drafting and design", "3d", "#3c6e8f", "Ca"],
+    ["Texture", "3D texture painting", "3d", "#a0522d", "Tx"],
+    ["Material", "Node-based material design", "3d", "#6b7a1f", "Ma"],
+    ["Box", "Virtual machines", "system", "#4a5568", "Bx"],
+    ["Anything", "Study how software works", "system", "#8a4fbf", "Ay"],
+  ];
+  const grid = document.getElementById("grid");
+  grid.innerHTML = APPS.map(([n, t, k, c, m]) =>
+    `<article class="app" data-k="${k}" style="--c:${c}"><span class="kind">${k}</span><div class="tile" aria-hidden="true">${m}</div><h3><span>XD</span> ${n}</h3><p>${t}</p></article>`
+  ).join("");
+  const buttons = document.querySelectorAll(".filters button");
+  buttons.forEach(b => b.addEventListener("click", () => {
+    buttons.forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    const f = b.dataset.f;
+    grid.querySelectorAll(".app").forEach(a => { a.hidden = f !== "all" && a.dataset.k !== f; });
+  }));
+</script>
+</body>
+</html>

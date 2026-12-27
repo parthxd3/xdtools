@@ -1,0 +1,8 @@
+# Built programs, packages and logs: published as GitHub releases, not committed.
+/dist/
+# App sources are fetched from upstream and renamed by tools/rebrand.py; they are large.
+/apps/
+target/
+*.pem
+!launcher/crates/core/assets/launcher-catalog-public-key.pem
+__pycache__/

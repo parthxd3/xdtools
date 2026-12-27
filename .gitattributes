@@ -1,0 +1,6 @@
+# The catalog is signed byte for byte: never let git change its line endings.
+launcher/catalog/launcher-catalog.toml -text
+launcher/catalog/launcher-catalog.toml.sig -text
+*.png binary
+*.ico binary
+*.icns binary
