@@ -166,7 +166,7 @@ include!(concat!(env!("OUT_DIR"), "/catalog.rs"));
 pub const XDTOOLS_TEAM_ID: &str = "DJ6XS33FX8";
 
 /// XDTools's website.
-pub const WEBSITE_URL: &str = "https://github.com/parthxd3/xdtools";
+pub const WEBSITE_URL: &str = "https://parthxd3.github.io/xdtools/";
 /// The GitHub account every official XDTools app's repository lives under. The release feed can
 /// only move an app within it; a community app installs from its own repo, pinned in [`SUITE`].
 pub const GITHUB_OWNER: &str = "parthxd3";

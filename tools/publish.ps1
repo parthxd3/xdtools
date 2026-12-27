@@ -10,7 +10,7 @@
 #   2. writes the download links, sizes and SHA-256 sums into launcher\catalog\launcher-catalog.toml
 #      and signs it (tools\sign-catalog.mjs)
 #   3. rebuilds the launcher, which carries a copy of that catalog, and zips it too
-#   4. creates one GitHub release per app (tag <app>-v<version>) and uploads its zip
+#   4. creates ONE GitHub release (tag xdtools-<date>-<time>) holding every zip and every .exe
 #   5. commits and pushes the repository, which makes the new catalog live for every launcher
 #
 # Needs: git and gh (signed in: gh auth login), node, python, cargo.
@@ -66,6 +66,9 @@ function New-Package([string] $id, [string] $sourceDir) {
     }
 }
 
+# Every publish is one release; the newest one is the "latest release" the launcher is pointed at.
+$tag = 'xdtools-' + (Get-Date).ToUniversalTime().ToString('yyyy.MM.dd-HHmm')
+
 # 1. Package the apps.
 New-Item -ItemType Directory -Force $pkgs | Out-Null
 $apps = Get-ChildItem $dist -Directory | Where-Object { $_.Name -like 'xd*' -and $_.Name -ne 'xdtools-launcher' -and (Test-Path (Join-Path $_.FullName "$($_.Name).exe")) }
@@ -73,7 +76,7 @@ if ($Only) { $apps = $apps | Where-Object { $Only -contains $_.Name } }
 if (-not $apps) { throw 'No built apps in dist\. Run build.bat first.' }
 $released = foreach ($app in $apps) {
     $p = New-Package $app.Name (Join-Path $root "apps\$($app.Name)")
-    $p | Add-Member tag "$($p.id)-v$($p.version)" -PassThru
+    $p | Add-Member tag $tag -PassThru
     "  packaged $($p.asset)  $([int]($p.size_bytes / 1MB)) MB" | Write-Host
 }
 
@@ -88,7 +91,7 @@ Invoke-Checked 'sign' { node (Join-Path $PSScriptRoot 'sign-catalog.mjs') $root 
 Invoke-Checked 'launcher build' { cmd /c "`"$(Join-Path $root 'build.bat')`" launcher" }
 if (Select-String -Path (Join-Path $dist 'logs\xdtools-launcher.log') -Pattern '^error' -Quiet) { throw 'The launcher did not build: see dist\logs\xdtools-launcher.log' }
 $launcher = New-Package 'xdtools-launcher' (Join-Path $root 'launcher')
-$launcher | Add-Member tag "xdtools-v$($launcher.version)"
+$launcher | Add-Member tag $tag
 "  packaged $($launcher.asset)"
 
 if ($PackageOnly) { "Packages are in $pkgs. Nothing was uploaded."; return }
@@ -97,7 +100,6 @@ if ($PackageOnly) { "Packages are in $pkgs. Nothing was uploaded."; return }
 if (-not (Test-Native { & $gh repo view $slug --json name })) {
     Invoke-Checked 'create repository' { & $gh repo create $slug --public --description 'XDTools: native creative apps and their launcher. Based on the open-source Craft apps by the ArtCraft Team.' }
 }
-# 5. Push the repository (this makes the new catalog live), then upload the releases it links to.
 Push-Location $root
 try {
     if (-not (Test-Path '.git')) { Invoke-Checked 'git init' { & $git init -b main } }
@@ -108,20 +110,32 @@ try {
     }
     if (-not (Test-Native { & $git remote get-url origin })) { Invoke-Checked 'git remote' { & $git remote add origin "https://github.com/$slug.git" } }
     Invoke-Checked 'git add' { & $git add -A }
-    if (-not (Test-Native { & $git diff --cached --quiet })) { Invoke-Checked 'git commit' { & $git commit -q -m "Publish $(@($released).Count) app(s) and the launcher catalog" } }
+    if (-not (Test-Native { & $git diff --cached --quiet })) { Invoke-Checked 'git commit' { & $git commit -q -m "Release $tag" } }
+    # GitHub only accepts a release in a repository that already has a commit.
+    if (-not (Test-Native { & $git ls-remote --exit-code origin main })) { Invoke-Checked 'git push' { & $git push -u origin main } }
+
+    # 5. One release that holds everything: each package the launcher installs, and each bare .exe.
+    $all = @($released) + $launcher
+    $files = @(); foreach ($p in $all) { $files += $p.zip; $files += (Join-Path $dist "$($p.id)\$($p.id).exe") }
+    $rows = $all | ForEach-Object { "| $($_.id) | $($_.version) | ``$($_.sha256)`` |" }
+    $notes = @("Every XDTools program for Windows (x64) in one place.", '',
+        "Start with **xdtools-launcher.exe**: it lists the apps and installs the ones you pick.",
+        "Each ``.exe`` also runs on its own. The ``-portable.zip`` files are what the launcher downloads.", '',
+        '| Program | Version | SHA-256 of the zip |', '| --- | --- | --- |') + $rows
+    $notesFile = Join-Path $pkgs 'release-notes.md'
+    [IO.File]::WriteAllLines($notesFile, [string[]]$notes, $utf8)
+    Invoke-Checked "release $tag" { & $gh release create $tag @files --repo $slug --title "XDTools $($tag -replace '^xdtools-','')" --notes-file $notesFile --latest }
+    "  uploaded $($files.Count) files to release $tag"
+
+    # 6. Push the catalog. Only now does every launcher start pointing at the new release.
     Invoke-Checked 'git push' { & $git push -u origin main }
 } finally { Pop-Location }
 
-# GitHub only accepts a release in a repository that has a commit, so the uploads come after the push.
-foreach ($p in @($released) + $launcher) {
-    if (Test-Native { & $gh release view $p.tag --repo $slug }) {
-        Invoke-Checked "upload $($p.asset)" { & $gh release upload $p.tag $p.zip --repo $slug --clobber }
-    } else {
-        $notes = "$($p.id) $($p.version) for Windows (x64). Unpack the zip and run $($p.id).exe, or install it from XDTools Launcher.`n`nSHA-256: $($p.sha256)"
-        Invoke-Checked "release $($p.tag)" { & $gh release create $p.tag $p.zip --repo $slug --title "$($p.id) $($p.version)" --notes $notes }
-    }
-    "  uploaded $($p.tag)"
+# 7. Website: GitHub Pages serves the docs\ folder.
+if (-not (Test-Native { & $gh api "repos/$slug/pages" })) {
+    Invoke-Checked 'enable GitHub Pages' { & $gh api -X POST "repos/$slug/pages" -f 'source[branch]=main' -f 'source[path]=/docs' | Out-Null }
 }
 
-"Done. Catalog: https://raw.githubusercontent.com/$slug/main/launcher/catalog/launcher-catalog.toml"
-"Releases: https://github.com/$slug/releases"
+"Done."
+"Release: https://github.com/$slug/releases/latest"
+"Website: https://$owner.github.io/$Repo/"

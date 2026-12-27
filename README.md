@@ -2,7 +2,9 @@
 
 Twenty native creative apps for Windows and one launcher to install and open them.
 
-Get the launcher from [Releases](../../releases): download `xdtools-launcher-…-windows-x64-portable.zip`,
+Website: https://parthxd3.github.io/xdtools/
+
+Get the launcher from the [latest release](../../releases/latest), which holds every program: download `xdtools-launcher-…-windows-x64-portable.zip`,
 unpack it and run `xdtools-launcher.exe`. It lists every app and installs the ones you pick.
 Each app can also be downloaded on its own from the same page.
 

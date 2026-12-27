@@ -286,7 +286,14 @@ impl FeedRelease {
     /// The release with only the downloads that belong to `repo` (or sit under `mirror`). `None`
     /// when it doesn't hold up (no tag, a tag with odd characters, or not a version).
     fn to_release(&self, repo: &str, mirror: Option<&str>) -> Option<Release> {
-        let version = version::parse(&self.tag).filter(|_| release::valid_tag(&self.tag))?;
+        if !release::valid_tag(&self.tag) {
+            return None;
+        }
+        // XDTools: one GitHub release (tag `xdtools-<date>`) carries every app's package, so the
+        // tag is not an app version. The version is the one in the package's file name
+        // (`<id>-<version>-<os>-<arch>…`), which the installer then checks against the program.
+        let from_asset = self.assets.iter().find_map(|(name, ..)| name.split('-').find(|part| part.starts_with(|c: char| c.is_ascii_digit()) && part.contains('.')).and_then(version::parse));
+        let version = from_asset.or_else(|| version::parse(&self.tag))?;
         let allowed = |name: &str, url: &str| {
             (release::download_url_under(url, &release::download_prefix(repo))
                 && url == format!("{}{}/{}", release::download_prefix(repo), self.tag, name))
