@@ -2,7 +2,7 @@
 #
 #   powershell -File tools\publish.ps1                    # everything in dist\
 #   powershell -File tools\publish.ps1 -Only xdphoto      # just these apps
-#   powershell -File tools\publish.ps1 -PackageOnly       # make the zips and catalog, upload nothing
+#   powershell -File tools\publish.ps1 -PackageOnly       # make the zips, installers and catalog, upload nothing
 #
 # What it does, in this order:
 #   1. zips each dist\<app>\<app>.exe (with the app's license and notice files) as
@@ -10,10 +10,12 @@
 #   2. writes the download links, sizes and SHA-256 sums into launcher\catalog\launcher-catalog.toml
 #      and signs it (tools\sign-catalog.mjs)
 #   3. rebuilds the launcher, which carries a copy of that catalog, and zips it too
-#   4. creates ONE GitHub release (tag xdtools-<date>-<time>) holding every zip and every .exe
-#   5. commits and pushes the repository, which makes the new catalog live for every launcher
+#   4. makes a setup installer for the launcher and for each app (tools\make-installers.ps1):
+#      dist\packages\<app>-<version>-windows-x64-setup.msi
+#   5. creates ONE GitHub release (tag xdtools-<date>-<time>) holding every installer, zip and .exe
+#   6. commits and pushes the repository, which makes the new catalog live for every launcher
 #
-# Needs: git and gh (signed in: gh auth login), node, python, cargo.
+# Needs: git and gh (signed in: gh auth login), node, python, cargo, and the .NET SDK for the installers.
 param([string[]] $Only, [switch] $PackageOnly, [string] $Repo = 'xdtools')
 
 $ErrorActionPreference = 'Stop'
@@ -94,9 +96,15 @@ $launcher = New-Package 'xdtools-launcher' (Join-Path $root 'launcher')
 $launcher | Add-Member tag $tag
 "  packaged $($launcher.asset)"
 
+# 4. Setup installers, for people who want a program installed rather than a bare .exe.
+$all = @($released) + $launcher
+$setups = @{}
+& (Join-Path $PSScriptRoot 'make-installers.ps1') -Only ($all | ForEach-Object { $_.id }) | ForEach-Object { $setups[$_.id] = $_ }
+foreach ($p in $all) { if (-not $setups[$p.id]) { throw "no installer was made for $($p.id)" } }
+
 if ($PackageOnly) { "Packages are in $pkgs. Nothing was uploaded."; return }
 
-# 4. Repository.
+# 5. Repository.
 if (-not (Test-Native { & $gh repo view $slug --json name })) {
     Invoke-Checked 'create repository' { & $gh repo create $slug --public --description 'XDTools: native creative apps and their launcher. Based on the open-source Craft apps by the ArtCraft Team.' }
 }
@@ -114,24 +122,24 @@ try {
     # GitHub only accepts a release in a repository that already has a commit.
     if (-not (Test-Native { & $git ls-remote --exit-code origin main })) { Invoke-Checked 'git push' { & $git push -u origin main } }
 
-    # 5. One release that holds everything: each package the launcher installs, and each bare .exe.
-    $all = @($released) + $launcher
-    $files = @(); foreach ($p in $all) { $files += $p.zip; $files += (Join-Path $dist "$($p.id)\$($p.id).exe") }
-    $rows = $all | ForEach-Object { "| $($_.id) | $($_.version) | ``$($_.sha256)`` |" }
+    # 6. One release that holds everything: each installer, each package the launcher installs, and each bare .exe.
+    $files = @(); foreach ($p in $all) { $files += $setups[$p.id].msi; $files += $p.zip; $files += (Join-Path $dist "$($p.id)\$($p.id).exe") }
+    $rows = $all | ForEach-Object { "| $($setups[$_.id].name) | $($_.version) | ``$(Split-Path -Leaf $setups[$_.id].msi)`` | ``$($setups[$_.id].sha256)`` |" }
     $notes = @("Every XDTools program for Windows (x64) in one place.", '',
-        "Start with **xdtools-launcher.exe**: it lists the apps and installs the ones you pick.",
-        "Each ``.exe`` also runs on its own. The ``-portable.zip`` files are what the launcher downloads.", '',
-        '| Program | Version | SHA-256 of the zip |', '| --- | --- | --- |') + $rows
+        "Start with **$(Split-Path -Leaf $setups[$launcher.id].msi)**: it installs XDTools Launcher, which lists the apps and installs the ones you pick.",
+        "Each app also has its own ``-setup.msi`` installer. They install for you only (no administrator prompt), add a Start menu shortcut and can be removed from Windows' *Installed apps*.",
+        "Each ``.exe`` runs on its own without installing. The ``-portable.zip`` files are what the launcher downloads.", '',
+        '| Program | Version | Installer | SHA-256 of the installer |', '| --- | --- | --- | --- |') + $rows
     $notesFile = Join-Path $pkgs 'release-notes.md'
     [IO.File]::WriteAllLines($notesFile, [string[]]$notes, $utf8)
     Invoke-Checked "release $tag" { & $gh release create $tag @files --repo $slug --title "XDTools $($tag -replace '^xdtools-','')" --notes-file $notesFile --latest }
     "  uploaded $($files.Count) files to release $tag"
 
-    # 6. Push the catalog. Only now does every launcher start pointing at the new release.
+    # 7. Push the catalog. Only now does every launcher start pointing at the new release.
     Invoke-Checked 'git push' { & $git push -u origin main }
 } finally { Pop-Location }
 
-# 7. Website: GitHub Pages serves the docs\ folder.
+# 8. Website: GitHub Pages serves the docs\ folder.
 if (-not (Test-Native { & $gh api "repos/$slug/pages" })) {
     Invoke-Checked 'enable GitHub Pages' { & $gh api -X POST "repos/$slug/pages" -f 'source[branch]=main' -f 'source[path]=/docs' | Out-Null }
 }

@@ -15,6 +15,9 @@ import os
 import re
 import sys
 
+# The name Windows shows as a program's company and its installer's publisher.
+PUBLISHER = "Parthxd3.in"
+
 # id -> (new id, new CamelCase name, display name)
 APPS = {
     "photocraft": ("xdphoto", "XDPhoto", "XD Photo"),
@@ -69,7 +72,7 @@ def build_pairs():
         ("Craft apps", "XDTools apps"),
         ("Craft App", "XDTools app"),
         ("Craft app", "XDTools app"),
-        ("Learning Machines LLC", "XDTools"),
+        ("Learning Machines LLC", PUBLISHER),
         ("ai.storyteller.", "io.xdtools."),
         ("ai_storyteller_", "io_xdtools_"),
         ("getartcraft.com", "xdtools.invalid"),
@@ -138,7 +141,21 @@ def own_identity(m):
     if app_id not in TAGLINES:
         return m.group(0)
     app = m.group(1) + "::app::App"
-    return f'{app} {{ developer: "XDTools", ..{app}::new("{app_id}", "{DISPLAY[app_id]}", "{TAGLINES[app_id]}", "local.invalid/{app_id}") }}'
+    return f'{app} {{ developer: "{PUBLISHER}", ..{app}::new("{app_id}", "{DISPLAY[app_id]}", "{TAGLINES[app_id]}", "local.invalid/{app_id}") }}'
+
+
+RES_COMPILE = re.compile(r"^([ \t]*)(?:if let Err\(\w+\) = |let _ = )?(\w+)\.compile\(\)", re.M)
+
+
+def with_company(text):
+    """Some upstream apps leave the company out of their .exe's version resource. Sets it, once,
+    just before the resource is compiled."""
+    if "WindowsResource" not in text or '"CompanyName"' in text:
+        return text
+    m = RES_COMPILE.search(text)
+    if not m:
+        return text
+    return text[: m.start()] + f'{m.group(1)}{m.group(2)}.set("CompanyName", "{PUBLISHER}");\n' + text[m.start():]
 
 
 DEP_KEY = re.compile(r"^(\s*)([A-Za-z0-9_-]+)(\s*=\s*\{)(.*)$")
@@ -178,6 +195,8 @@ def rewrite(path, name, dry):
         new = sub(text)
         if name.endswith(".rs"):
             new = SUITE_REF.sub(own_identity, new)
+        if name == "build.rs":
+            new = with_company(new)
     if new == text:
         return False
     if not dry:

@@ -95,7 +95,7 @@ def main():
         app = renamed({k: v for k, v in app.items() if k not in DROP})
         new_id = app["id"]
         app["name"] = rebrand.DISPLAY.get(new_id, app["name"])
-        app["publisher"] = "XDTools"
+        app["publisher"] = "Parthxd3.in"
         app["repo"] = f"storytold/{new_id}"
         app_dir = next((d for d in (os.path.join(root, "apps", new_id), os.path.join(root, "apps", old_id)) if os.path.isdir(d)), None)
         if app_dir is None:

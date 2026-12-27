@@ -194,7 +194,7 @@ pub(crate) fn appimage_version(name: &str, stems: &[&str]) -> Option<Option<Stri
 /// Who our Windows Installer packages name as their publisher. A community app's names its own
 /// ([`CraftApp::msi_publisher`]).
 #[cfg_attr(not(windows), allow(dead_code))]
-const PUBLISHER: &str = "XDTools";
+const PUBLISHER: &str = "Parthxd3.in";
 
 /// Whether an uninstall entry's `DisplayName` and `Publisher` are `app`'s, under any name its
 /// installers have registered.
@@ -1667,7 +1667,7 @@ mod tests {
         );
     }
 
-    const LEARNING_MACHINES: &str = "XDTools";
+    const LEARNING_MACHINES: &str = "Parthxd3.in";
 
     fn roots() -> Vec<PathBuf> {
         vec![PathBuf::from(r"C:\Program Files"), PathBuf::from(r"C:\Program Files (x86)")]

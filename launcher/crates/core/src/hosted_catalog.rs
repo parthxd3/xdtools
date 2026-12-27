@@ -547,7 +547,7 @@ fn valid_record(r: &Record) -> bool {
         }
     } else if r.kind != "official"
         || r.repo != format!("storytold/{}", r.id)
-        || r.publisher != "XDTools"
+        || r.publisher != "Parthxd3.in"
         || r.msi_publisher.is_some()
         || r.bundle.is_some()
         || r.mac_team.as_deref() != Some(XDTOOLS_TEAM_ID)

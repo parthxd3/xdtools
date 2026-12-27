@@ -43,7 +43,7 @@ pub struct CraftApp {
     pub kind: AppKind,
     /// Who publishes it, as the card's byline shows it (`XDTools`, `Tangency Labs`).
     pub publisher: &'static str,
-    /// The publisher its Windows installer names, when it isn't XDTools's (`XDTools`).
+    /// The publisher its Windows installer names, when it isn't ours (`Parthxd3.in`).
     pub msi_publisher: Option<&'static str>,
     /// The bundle id when it isn't `io.xdtools.<id>` (a community app brings its own).
     pub bundle: Option<&'static str>,
@@ -149,7 +149,7 @@ const fn app(
         former_names: &[],
         mac_bundle_name: None,
         kind: AppKind::Official,
-        publisher: "XDTools",
+        publisher: "Parthxd3.in",
         msi_publisher: None,
         bundle: None,
         former_bundles: &[],

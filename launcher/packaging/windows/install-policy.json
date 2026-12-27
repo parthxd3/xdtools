@@ -2,7 +2,7 @@
   "id": "xdtools-launcher",
   "name": "XDTools Launcher",
   "mode": "perUser",
-  "upgradeCode": "1AC08DBF-D4CF-4BA4-A81E-CAA5C1004974",
+  "upgradeCode": "B4525790-1DDD-537E-B6B8-38DF2964CCC0",
   "sources": [
     "xdtools-launcher.wxs"
   ],
@@ -16,20 +16,18 @@
   ],
   "payloads": [
     "NOTICE",
-    "xdtools-launcher.exe",
-    "xdtools-launcher-helper.exe",
-    "craft-ai-mcp.exe"
+    "xdtools-launcher.exe"
   ],
   "registry": [
     [
       "1",
-      "Software\\XDTools\\XDTools Launcher",
+      "Software\\Parthxd3.in\\XDTools Launcher",
       "InstallDir",
       "[INSTALLFOLDER]"
     ],
     [
       "1",
-      "Software\\XDTools\\XDTools Launcher",
+      "Software\\Parthxd3.in\\XDTools Launcher",
       "DesktopShortcutChoice",
       "[DESKTOPSHORTCUTCHOICE]"
     ],
@@ -41,13 +39,13 @@
     ],
     [
       "1",
-      "Software\\XDTools\\XDTools Launcher",
+      "Software\\Parthxd3.in\\XDTools Launcher",
       "StartMenuShortcut",
       "#1"
     ],
     [
       "1",
-      "Software\\XDTools\\XDTools Launcher",
+      "Software\\Parthxd3.in\\XDTools Launcher",
       "DesktopShortcut",
       "#1"
     ]

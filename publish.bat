@@ -3,7 +3,7 @@ rem Uploads the built XDTools programs to your GitHub and connects them to the l
 rem
 rem   publish.bat                 package and upload everything in dist\
 rem   publish.bat xdphoto xdfilm  only these apps
-rem   publish.bat /package        make the zips and the catalog, upload nothing
+rem   publish.bat /package        make the zips, the installers and the catalog, upload nothing
 rem
 rem Run build.bat first. You must be signed in:  gh auth login
 setlocal

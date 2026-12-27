@@ -24,7 +24,7 @@ fn main() {
     res.set_icon("../../assets/app-icon/xdtools-launcher.ico")
         .set("ProductName", "XDTools Launcher")
         .set("FileDescription", "XDTools Launcher installer helper")
-        .set("CompanyName", "XDTools")
+        .set("CompanyName", "Parthxd3.in")
         .set("LegalCopyright", "Copyright (c) the XDTools Launcher authors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "xdtools-launcher-helper.exe")
         .set("InternalName", "xdtools-launcher-helper");

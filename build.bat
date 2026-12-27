@@ -4,10 +4,13 @@ rem
 rem   build.bat                 build every app, then the launcher
 rem   build.bat xdslides        build only the named app(s), e.g.  build.bat xdphoto xdfilm
 rem   build.bat launcher        build only the launcher
+rem   build.bat installers      make a setup installer (.msi) for every built program
+rem   build.bat installers xdphoto xdtools-launcher     only for the named ones
 rem
 rem Finished programs are copied to  dist\<app>\<app>.exe
+rem Installers are written to        dist\packages\<app>-<version>-windows-x64-setup.msi
 rem Build logs are written to        dist\logs\<app>.log
-rem Needs the Rust toolchain (cargo) and the Visual Studio C++ build tools.
+rem Needs the Rust toolchain (cargo) and the Visual Studio C++ build tools; installers need the .NET SDK.
 
 setlocal
 cd /d "%~dp0"
@@ -19,6 +22,7 @@ if errorlevel 1 (
 )
 
 if /i "%~1"=="launcher" goto launcher
+if /i "%~1"=="installers" goto installers
 
 if "%~1"=="" (
     powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\build-apps.ps1"
@@ -46,6 +50,15 @@ if not "%CODE%"=="0" (
 if not exist "dist\xdtools-launcher" mkdir "dist\xdtools-launcher"
 copy /y "%CARGO_TARGET_DIR%\release\xdtools-launcher.exe" "dist\xdtools-launcher\" >nul
 echo xdtools-launcher  OK
+rem A full build also makes the installers; "build.bat launcher" stops here.
+if not "%~1"=="" goto done
+
+:installers
+echo.
+echo Making the installers...
+set "ONLY=%*"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$only = @($env:ONLY -split ' ' | Where-Object { $_ } | Select-Object -Skip 1); & '%~dp0tools\make-installers.ps1' -Only $only | Out-Null"
+if errorlevel 1 echo installers  FAILED
 
 :done
 echo.
