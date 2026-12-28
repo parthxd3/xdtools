@@ -2,14 +2,15 @@
 //! permission prompt.
 //!
 //! The members meet in one call of the installer queue ([`call`]). It starts the helper once, with
-//! every member on its command line ([`parameters`]): the app, and its package's version, checksum
-//! and file. A member carries no folder. The command line is written by a program running as the
+//! the signed app list's file and every member on its command line ([`parameters`]): the app, and its
+//! package's version, checksum and file. A member carries no folder. The command line is written by a program running as the
 //! person, so a folder on it could send an administrator's install anywhere; the helper asks the
-//! machine's registry instead ([`folder_of`]). So only updates join: an app with no all-users copy has
-//! no folder there, and nothing to prove that a package is really its own.
+//! machine's registry instead ([`folder_of`]), and an app with no all-users copy goes in its package's
+//! own folder under Program Files. What proves that a package is really the app's own is the signed
+//! app list, which the helper verifies itself with the key compiled into it.
 //!
 //! The helper ([`install_all`]) takes one member at a time: copies its package into the run folder,
-//! makes the checks a downgrade makes, runs `msiexec`, and records that member's outcome before the
+//! checks the copy against the signed list, runs `msiexec`, and records that member's outcome before the
 //! next. So one member's failure never stops the rest, and a helper stopped part way still leaves
 //! the outcomes it reached. A member without one is reported as an error and never tried again
 //! here: nobody can say how far it got.
@@ -21,12 +22,14 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use xdtools_launcher_core::catalog::CraftApp;
+use xdtools_launcher_core::signed_list::{self, SignedList};
 
 #[cfg(windows)]
-use super::{AppKind, LOCK, NotStarted, Staged, new_run, run_dir, runs_base, signed_like, stage, start, wait};
+use super::{AppKind, LOCK, NotStarted, Staged, new_run, open_unchangeable, run_dir, runs_base, stage, start, wait};
 use super::{HELPER, Package, package, quoted_path, same_folder, valid_app, valid_run, valid_sha256, valid_version, write_new_json};
 
-/// The first argument of the helper for a batch, followed by the run id and the members.
+/// The first argument of the helper for a batch, followed by the run id, the signed
+/// app list's file and the members.
 const BATCH_FLAG: &str = "--elevated-windows-installer-batch";
 
 /// The longest command line a batch may take. `CreateProcess` allows 32,767 characters with the
@@ -57,9 +60,9 @@ pub(super) enum Outcome {
     Failed(String),
 }
 
-/// The helper's command line for `members`.
-fn parameters(run: &str, members: &[Member]) -> Result<String, String> {
-    let mut line = format!("{BATCH_FLAG} {run}");
+/// The helper's command line for `members`, whose packages the signed app list in `list` names.
+fn parameters(run: &str, list: &Path, members: &[Member]) -> Result<String, String> {
+    let mut line = format!("{BATCH_FLAG} {run} {}", quoted_path(list)?);
     for member in members {
         line.push(' ');
         line.push_str(&argument(member)?);
@@ -77,13 +80,13 @@ fn argument(Member { app, package }: &Member) -> Result<String, String> {
 
 /// Reads [`parameters`] back, checking each part again. `None` when the helper wasn't started for a
 /// batch. An app may be in it only once: its files in the run folder carry its name.
-pub(super) fn parse_args(args: &[OsString]) -> Option<Result<(String, Vec<Member>), String>> {
+pub(super) fn parse_args(args: &[OsString]) -> Option<Result<(String, PathBuf, Vec<Member>), String>> {
     if args.first()? != BATCH_FLAG {
         return None;
     }
     let parsed = || {
         let text: Vec<&str> = args.iter().map(|a| a.to_str()).collect::<Option<_>>()?;
-        let [_, run, rest @ ..] = text.as_slice() else { return None };
+        let [_, run, list, rest @ ..] = text.as_slice() else { return None };
         let mut members: Vec<Member> = Vec::new();
         for part in rest.chunks(4) {
             let [app, version, sha256, file] = part else { return None };
@@ -92,7 +95,7 @@ pub(super) fn parse_args(args: &[OsString]) -> Option<Result<(String, Vec<Member
             }
             members.push(Member { app: (*app).to_string(), package: package(version, sha256, file)? });
         }
-        (valid_run(run) && !members.is_empty()).then(|| ((*run).to_string(), members))
+        (valid_run(run) && !list.is_empty() && !members.is_empty()).then(|| ((*run).to_string(), PathBuf::from(list), members))
     };
     Some(parsed().ok_or_else(|| "the installer helper's arguments are incomplete".to_string()))
 }
@@ -116,10 +119,14 @@ fn folder_of(copies: &[Copy]) -> Option<&Path> {
 /// Whether the helper would install into `wanted`, the folder a single install would use (`None`
 /// for the package's default).
 fn agrees(copies: &[Copy], wanted: Option<&Path>) -> bool {
+    // A new install goes in the package's own folder; one with a folder of its own goes by itself.
+    if copies.is_empty() {
+        return wanted.is_none();
+    }
     folder_of(copies).zip(wanted).is_some_and(|(folder, wanted)| same_folder(folder, wanted))
 }
 
-/// Whether `app` can join a batch: signed by our publisher, and going where the helper will put it.
+/// Whether `app` can join a batch: one of ours, and going where the helper will put it.
 #[cfg(windows)]
 pub(in crate::install) fn joins(app: &CraftApp, wanted: Option<&Path>) -> bool {
     app.kind == AppKind::Official && agrees(&crate::detect::windows::all_users_copies(app), wanted)
@@ -140,8 +147,8 @@ fn member(target: &std::ffi::OsStr) -> Option<Member> {
 }
 
 /// Which `members` fit on one command line; the others install by themselves.
-fn fitting(members: Vec<(usize, Member)>, max: usize) -> (Vec<(usize, Member)>, Vec<usize>) {
-    let mut length = BATCH_FLAG.len() + 1 + 32;
+fn fitting(members: Vec<(usize, Member)>, list: &Path, max: usize) -> (Vec<(usize, Member)>, Vec<usize>) {
+    let mut length = BATCH_FLAG.len() + 1 + 32 + 1 + list.as_os_str().len() + 2;
     let (mut fit, mut alone) = (Vec::new(), Vec::new());
     for (at, member) in members {
         match argument(&member) {
@@ -169,9 +176,9 @@ pub(in crate::install) fn call(_command: &[OsString], targets: &[OsString]) -> V
         }
     };
     let members = targets.iter().enumerate().filter_map(|(at, t)| Some((at, member(t)?))).collect();
-    let (members, _) = fitting(members, MAX_LINE);
-    // Checked here for a member's own error before the prompt, and because only this side may fetch
-    // revocation lists. Held so nobody swaps a package while the helper gets to it.
+    let Ok((_list_folder, list)) = write_list() else { return outcomes };
+    let (members, _) = fitting(members, &list, MAX_LINE);
+    // Checked here for a member's own error before the prompt. Held so nobody swaps a package while the helper gets to it.
     let mut held = Vec::new();
     let mut joined = Vec::new();
     for (at, member) in members {
@@ -190,7 +197,7 @@ pub(in crate::install) fn call(_command: &[OsString], targets: &[OsString]) -> V
         return outcomes;
     }
     log::info!("asking once for permission to install {} apps together", asked.len());
-    let started = new_run().and_then(|run| Ok((parameters(&run, &asked)?, run)));
+    let started = new_run().and_then(|run| Ok((parameters(&run, &list, &asked)?, run)));
     let started = started.map_err(NotStarted::Failed).and_then(|(line, run)| Ok((start(&line)?, run)));
     let (_helper, run) = match started {
         Ok(started) => started,
@@ -223,12 +230,34 @@ pub(in crate::install) fn call(_command: &[OsString], targets: &[OsString]) -> V
     outcomes
 }
 
-/// `package` held unchanged, with its checksum, publisher and revocation checked.
+/// The signed app list in a file of its own for the helper to read, in a folder removed when dropped.
+/// The person's programs could change it there: the helper verifies its signature.
+#[cfg(windows)]
+fn write_list() -> Result<(tempfile::TempDir, PathBuf), String> {
+    let list = signed_list::current().ok_or("the signed app list isn't loaded")?;
+    let folder = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let file = folder.path().join("app-list.json");
+    write_new_json(&file, &list).map_err(|e| e.to_string())?;
+    Ok((folder, file))
+}
+
+/// The signed app list from `file`, read once. It is trusted only through [`SignedList::check`].
+#[cfg(windows)]
+pub(super) fn read_list(file: &Path) -> Result<SignedList, String> {
+    use std::io::Read;
+
+    let mut bytes = Vec::new();
+    let source = open_unchangeable(file).map_err(|e| format!("couldn't read the signed app list ({e})"))?;
+    source.take(signed_list::MAX_JSON_BYTES as u64).read_to_end(&mut bytes).map_err(|e| format!("couldn't read the signed app list ({e})"))?;
+    serde_json::from_slice(&bytes).map_err(|_| "the signed app list is damaged".into())
+}
+
+/// `package` held unchanged, with its checksum checked and found in the signed app list.
 #[cfg(windows)]
 fn held_checked(app: &CraftApp, package: &Package) -> Result<crate::install::held::Held, String> {
     use crate::install::held;
     let file = held::hold(&package.file, &package.sha256)?;
-    held::check_publisher(app, &package.file, true)?;
+    held::check_listed(app, &package.sha256, true)?;
     Ok(file)
 }
 
@@ -261,30 +290,25 @@ pub(super) fn install_all(dir: &Path, members: &[Member], install: &mut dyn FnMu
 
 /// One member in the helper: finds its folder, stages and checks its package, and installs it.
 #[cfg(windows)]
-pub(super) fn install_one(dir: &Path, member: &Member, facts: &dyn crate::install::identity::PackageFacts) -> Result<Outcome, String> {
-    use crate::install::{MsiScope, identity, revocation, windows};
+pub(super) fn install_one(dir: &Path, member: &Member, list: &SignedList) -> Result<Outcome, String> {
+    use crate::install::{MsiScope, windows};
 
     // An app added to the online catalogue since this build: the helper knows only its own.
     let Some(app) = CraftApp::by_id(&member.app) else { return Ok(Outcome::Alone) };
     let copies = crate::detect::windows::all_users_copies(app);
     // The launcher saw a clear folder, but another administrator's account may have its own copy of
     // the app that makes it unclear here. Nothing has run yet, so the app installs by itself.
-    let Some(folder) = folder_of(&copies) else { return Ok(Outcome::Alone) };
-    let me = std::env::current_exe().map_err(|e| format!("couldn't find this program ({e})"))?;
+    let folder = folder_of(&copies);
+    if folder.is_none() && !copies.is_empty() {
+        return Ok(Outcome::Alone);
+    }
     // Removed when this returns, so a batch never needs room for every package at once.
     let name = format!("{}.msi", app.id);
     let _staged = Staged(vec![dir.join(&name)]);
     let package = stage(&member.package, dir, &name)?;
-    signed_like(&me, &package)?;
-    // Windows keeps revocation answers per account. When another administrator approved the prompt,
-    // the launcher's online answer isn't in this account's cache, and that says nothing about the
-    // package: it installs by itself, after the launcher's own check.
-    if revocation::unanswered_from_cache(&package)? {
-        return Ok(Outcome::Alone);
-    }
-    let products: Vec<String> = copies.iter().map(|c| c.product_code.clone()).collect();
-    identity::check(facts, &package, app.name, &products, identity::linked_upgrade_code)?;
-    windows::run_direct(&package, Some(folder), Some(MsiScope::PerMachine)).map(|()| Outcome::Installed)
+    // `stage` found this checksum in the copy only administrators can change, which is what installs.
+    list.check(app.id, &member.package.sha256)?;
+    windows::run_direct(&package, folder, Some(MsiScope::PerMachine)).map(|()| Outcome::Installed)
 }
 
 #[cfg(test)]

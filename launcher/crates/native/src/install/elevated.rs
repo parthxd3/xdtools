@@ -372,24 +372,23 @@ pub(super) fn signed_like(reference: &Path, file: &Path) -> Result<(), String> {
 /// Program Files lets them only read, and its folders hold nothing a run doesn't write.
 #[cfg(windows)]
 fn runs_base() -> Result<PathBuf, String> {
+    Ok(program_files()?.join("XDTools").join(RUNS))
+}
+
+/// Program Files, asked of Windows.
+#[cfg(windows)]
+fn program_files() -> Result<PathBuf, String> {
     use winsafe::{SHGetKnownFolderPath, co};
     let path = SHGetKnownFolderPath(&co::KNOWNFOLDERID::ProgramFiles, co::KF::DEFAULT, None)
         .map(PathBuf::from)
         .map_err(|e| format!("couldn't find the Program Files folder ({e})"))?;
-    if path.is_absolute() { Ok(path.join("XDTools").join(RUNS)) } else { Err("couldn't find the Program Files folder".into()) }
+    if path.is_absolute() { Ok(path) } else { Err("couldn't find the Program Files folder".into()) }
 }
 
-/// Why an all-users downgrade of `app` can't go through the helper, said before any prompt rather
-/// than after it. The helper installs only packages signed by the launcher's publisher, and a
-/// community app is signed by its own developer. Not relaxed for them: the checksum the helper
-/// checks comes from the launcher running as the person, so it can't be what admits a package.
+/// XDTools: an all-users copy isn't taken back to an older version here: the signed app list names
+/// only each app's current package, so nothing would vouch for the older one. Said before any prompt.
 pub(super) fn refusal(app: &CraftApp) -> Option<String> {
-    (app.kind != AppKind::Official).then(|| {
-        format!(
-            "XDTools Launcher can't install an older version of {} for all users, because {}'s packages aren't signed by XDTools Launcher's publisher. Nothing was changed. Use the version's installer from {}'s release page instead.",
-            app.name, app.name, app.name
-        )
-    })
+    Some(format!("XDTools Launcher can't go back to an older version of {}. Uninstall it, then install the older version from the releases page. Nothing was changed.", app.name))
 }
 
 /// The installer helper beside `launcher`, the launcher's own program. Never anywhere else, so
@@ -403,23 +402,23 @@ fn helper_beside(launcher: &Path) -> Result<PathBuf, String> {
     }
 }
 
-/// `helper` resolved, held so nobody can change, move or replace it, and checked to carry
-/// `launcher`'s publisher. It sits in the person's own launcher folder, which their programs can
-/// write, so without this the prompt would name whatever had been put there. Hold the returned
+/// `helper` resolved, held so nobody can change, move or replace it, and checked
+/// to sit in Program Files beside `launcher`, where the person's programs can't put anything. Hold the returned
 /// file until the helper is running: Windows still starts a program held this way.
-///
-/// The limit: a program that can rewrite the launcher itself defeats any check the launcher makes,
-/// so the publisher the permission prompt shows stays the last gate until the helper lives in a
-/// folder only administrators can write.
 #[cfg(windows)]
 fn checked_helper(launcher: &Path, helper: &Path) -> Result<(PathBuf, std::fs::File), String> {
     let refused = |e: String| format!("{e}. Nothing was changed.");
     let resolved =
         dunce::canonicalize(helper).map_err(|e| refused(format!("couldn't find the installer helper ({e}). Reinstall XDTools Launcher")))?;
     let held = open_unchangeable(&resolved).map_err(|e| refused(format!("couldn't read the installer helper ({e})")))?;
-    signed_like(launcher, &resolved).map_err(refused)?;
-    // The publisher alone admits any program we ever signed, such as an older launcher renamed
-    // here, which loads planted DLLs when elevated: it must be this build's helper.
+    // XDTools programs aren't Authenticode-signed. The helper is trusted because of where it is: the
+    // launcher's installer puts both in Program Files, which only administrators can change.
+    // Anywhere else (a portable launcher) the apps install one by one, each with Windows' own prompt.
+    let program_files = dunce::canonicalize(program_files()?).map_err(|e| refused(format!("couldn't find the Program Files folder ({e})")))?;
+    if !resolved.starts_with(&program_files) || dunce::canonicalize(launcher).ok().and_then(|l| l.parent().map(Path::to_path_buf)).as_deref() != resolved.parent() {
+        return Err(refused("the installer helper isn't in Program Files beside XDTools Launcher".into()));
+    }
+    // It must also be this build's helper, not another program under its name.
     super::helper_build::check(&resolved).map_err(refused)?;
     Ok((resolved, held))
 }
@@ -525,10 +524,11 @@ pub(super) fn run(job: &Job, app: &str) -> Result<(), Failed> {
 #[cfg(windows)]
 pub fn finish(args: &[OsString], facts: &dyn super::identity::PackageFacts, log_to: impl FnOnce(&Path)) -> Option<Result<(), String>> {
     if let Some(parsed) = batch::parse_args(args) {
-        return Some(parsed.and_then(|(run, members)| {
+        return Some(parsed.and_then(|(run, list, members)| {
             let (dir, _lock) = open_run(&run, log_to)?;
+            let list = batch::read_list(&list);
             log::info!("installer helper: installing {} apps", members.len());
-            batch::install_all(&dir, &members, &mut |member| batch::install_one(&dir, member, facts));
+            batch::install_all(&dir, &members, &mut |member| batch::install_one(&dir, member, list.as_ref().map_err(Clone::clone)?));
             Ok(())
         }));
     }

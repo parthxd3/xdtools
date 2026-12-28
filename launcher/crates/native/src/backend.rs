@@ -3217,7 +3217,13 @@ fn planned_asset_on(
             None => install::choose_kinds(app, existing, record, &options.kinds),
         }
     };
-    pick_asset(release, &stems, platform, &kinds).map(|(a, k)| (a.clone(), k))
+    // XDTools: a portable copy whose app is now published as an installer moves to the installer.
+    let moved = || {
+        (platform.os == xdtools_launcher_core::Os::Windows && kinds == [PackageKind::PortableZip])
+            .then(|| pick_asset(release, &stems, platform, &[PackageKind::Msi]))
+            .flatten()
+    };
+    pick_asset(release, &stems, platform, &kinds).or_else(moved).map(|(a, k)| (a.clone(), k))
 }
 
 #[cfg(test)]
@@ -6559,6 +6565,11 @@ prerelease = true
         let msi_options = BackendOptions { kinds: vec![PackageKind::Msi], ..Default::default() };
         assert_eq!(planned_asset(app, &release, platform, &msi_options, Some(&launcher), Some(&record)).unwrap().1, PackageKind::PortableZip);
         assert_eq!(planned_asset(app, &release, platform, &msi_options, None, Some(&record)).unwrap().1, PackageKind::PortableZip);
+        // Published only as an installer: the portable copy, or its leftover record, moves to it.
+        let mut installers = release.clone();
+        installers.assets.retain(|asset| asset.name.ends_with(".msi"));
+        assert_eq!(planned_asset(app, &installers, platform, &msi_options, Some(&launcher), Some(&record)).unwrap().1, PackageKind::Msi);
+        assert_eq!(planned_asset(app, &installers, platform, &msi_options, None, Some(&record)).unwrap().1, PackageKind::Msi);
     }
 
     #[cfg(target_os = "linux")]

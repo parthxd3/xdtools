@@ -113,7 +113,9 @@ impl Feed {
     /// Verifies the detached Ed25519 signature over `launcher-catalog.toml` using the pinned
     /// public key and extracts its static release channels.
     pub fn parse_signed_catalog(catalog_bytes: &[u8], signature_bytes: &[u8]) -> Result<Self, String> {
-        Self::parse_signed_catalog_with_key(catalog_bytes, signature_bytes, &pinned_key()?)
+        let feed = Self::parse_signed_catalog_with_key(catalog_bytes, signature_bytes, &pinned_key()?)?;
+        crate::signed_list::remember(&feed, catalog_bytes, signature_bytes);
+        Ok(feed)
     }
 
     /// Like [`Self::parse_signed_catalog`], using an explicit verifying key (tests).

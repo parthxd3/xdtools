@@ -11,7 +11,7 @@ rem Several apps are built at the same time: 2 on a PC with 24-47 GB of memory, 
 rem To choose yourself:   set XDTOOLS_JOBS=3   and then run build.bat
 rem
 rem Finished programs are copied to  dist\<app>\<app>.exe
-rem Installers are written to        dist\packages\<app>-<version>-windows-x64-setup.msi
+rem Installers are written to        dist\packages\<app>-<version>-windows-x64.msi
 rem Build logs are written to        dist\logs\<app>.log
 rem Needs the Rust toolchain (cargo) and the Visual Studio C++ build tools; installers need the .NET SDK.
 
@@ -43,7 +43,7 @@ set "CARGO_PROFILE_RELEASE_LTO=off"
 set "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16"
 if not exist "dist\logs" mkdir "dist\logs"
 pushd launcher
-cargo build --release -p xdtools-launcher > "..\dist\logs\xdtools-launcher.log" 2>&1
+cargo build --release -p xdtools-launcher -p xdtools-launcher-helper > "..\dist\logs\xdtools-launcher.log" 2>&1
 set "CODE=%errorlevel%"
 popd
 if not "%CODE%"=="0" (
@@ -52,6 +52,7 @@ if not "%CODE%"=="0" (
 )
 if not exist "dist\xdtools-launcher" mkdir "dist\xdtools-launcher"
 copy /y "%CARGO_TARGET_DIR%\release\xdtools-launcher.exe" "dist\xdtools-launcher\" >nul
+copy /y "%CARGO_TARGET_DIR%\release\xdtools-launcher-helper.exe" "dist\xdtools-launcher\" >nul
 echo xdtools-launcher  OK
 rem A full build also makes the installers; "build.bat launcher" stops here.
 if not "%~1"=="" goto done
@@ -61,7 +62,10 @@ echo.
 echo Making the installers...
 set "ONLY=%*"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$only = @($env:ONLY -split ' ' | Where-Object { $_ } | Select-Object -Skip 1); & '%~dp0tools\make-installers.ps1' -Only $only | Out-Null"
-if errorlevel 1 echo installers  FAILED
+if errorlevel 1 (
+    echo installers  FAILED
+    goto done
+)
 
 :done
 echo.

@@ -3,17 +3,18 @@
 #   powershell -File tools\make-installers.ps1                    # everything in dist\
 #   powershell -File tools\make-installers.ps1 -Only xdphoto      # just these (xdtools-launcher is the launcher)
 #
-# Each installer is written to dist\packages\<app>-<version>-windows-x64-setup.msi. It installs
-# for the current user (no administrator prompt) into %LOCALAPPDATA%\Programs\XDTools\<App>, adds
+# Each installer is written to dist\packages\<app>-<version>-windows-x64.msi. It installs
+# for everyone on the PC (Windows asks for approval) into Program Files\XDTools\<App>, adds
 # a Start menu shortcut and an optional desktop shortcut, and shows up in "Installed apps" with
 # the publisher below, from where it can be removed. A newer installer replaces the older copy.
 #
-# The file name ends in -setup on purpose: the launcher reads <app>-<version>-windows-x64.msi as
-# a package it should install itself, machine-wide, which only works for signed packages.
+# XDTools Launcher installs apps with these same files: it knows them by this name, and trusts one
+# only when the signed app list holds its checksum (tools\publish.ps1 writes that list).
 #
 # It also tells Windows which files the app opens (tools\installer\file-types.json): the app's own
-# documents open in it on double-click, and for every other type it is listed in "Open with" and in
-# Settings > Default apps. Windows lets only the user hand over a type another program already has.
+# documents open in it on double-click, and so do its main common types (.docx for XD Writer) unless
+# the wizard's box is unticked. Other types it reads are listed in "Open with" and Settings > Default
+# apps. A type another program has registered or the user has chosen a program for is left alone.
 #
 # Several installers are made at the same time (-Jobs, 4 by default).
 #
@@ -144,12 +145,12 @@ function New-InstallerArt([string] $picture, [string] $label, [string] $bannerOu
 # The registry entries that make Windows offer the app for its file types, as a WiX fragment.
 function New-FileTypes([string] $id, [string] $name, [string] $summary, [string] $out) {
     $types = (Get-Content -Raw -Encoding UTF8 (Join-Path $here 'file-types.json') | ConvertFrom-Json).$id
-    $own = @($types.own | Where-Object { $_ }); $open = @($types.open | Where-Object { $_ })
+    $own = @($types.own | Where-Object { $_ }); $open = @($types.open | Where-Object { $_ }); $default = @($types.default | Where-Object { $_ })
     $esc = { param($s) [Security.SecurityElement]::Escape($s) }
     $rows = New-Object System.Collections.Generic.List[string]
     $add = { param($key, $valueName, $value, $extra)
         $n = if ($valueName) { " Name=`"$(& $esc $valueName)`"" }
-        $rows.Add("        <RegistryValue Root=`"HKCU`" Key=`"$(& $esc $key)`"$n Value=`"$(& $esc $value)`" Type=`"string`"$extra />") }
+        $rows.Add("        <RegistryValue Root=`"HKLM`" Key=`"$(& $esc $key)`"$n Value=`"$(& $esc $value)`" Type=`"string`"$extra />") }
     if ($own.Count + $open.Count) {
         $caps = "Software\$name\Capabilities"
         & $add "Software\RegisteredApplications" $name $caps ' KeyPath="yes"'
@@ -171,16 +172,29 @@ function New-FileTypes([string] $id, [string] $name, [string] $summary, [string]
                 & $add "Software\Classes\Applications\$id.exe\SupportedTypes" ".$ext" ''
             }
         }
-        foreach ($ext in $own) { & $add "Software\Classes\.$ext" '' "XDTools.$id.Document" }
         & $add "Software\Classes\Applications\$id.exe" 'FriendlyAppName' $name
         & $add "Software\Classes\Applications\$id.exe\shell\open\command" '' $command
     }
     $body = if ($rows.Count) {
-        "      <Component Id=`"FileTypes`" Directory=`"INSTALLFOLDER`" Guid=`"$(New-NameGuid "parthxd3.in/xdtools/$id/component/file-types")`">`n$($rows -join "`n")`n      </Component>`n"
+        "      <Component Id=`"FileTypes`" Directory=`"INSTALLFOLDER`" Guid=`"$(New-NameGuid "parthxd3.in/xdtools/$id/machine/file-types")`">`n$($rows -join "`n")`n      </Component>`n"
     }
-    $xml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<Wix xmlns=`"http://wixtoolset.org/schemas/v4/wxs`">`n  <Fragment>`n    <ComponentGroup Id=`"FileTypes`">`n$body    </ComponentGroup>`n  </Fragment>`n</Wix>`n"
+    # The type's own default, one component each. Left alone when another program holds the
+    # entry, so that removing this app never takes another program's setting with it.
+    $search = ''
+    foreach ($ext in $own + $default) {
+        $progId = if ($own -contains $ext) { "XDTools.$id.Document" } else { "XDTools.$id.File" }
+        $have = "HAVE_$($ext.ToUpper())"
+        $when = "(NOT $have OR $have = &quot;$progId&quot;)"
+        if ($own -notcontains $ext) { $when = "SETDEFAULTS = &quot;1&quot; AND $when" }
+        $search += "    <Property Id=`"$have`"><RegistrySearch Id=`"$have`" Root=`"HKLM`" Key=`"Software\Classes\.$ext`" Type=`"raw`" /></Property>`n"
+        $body += "      <Component Id=`"Default_$ext`" Directory=`"INSTALLFOLDER`" Guid=`"$(New-NameGuid "parthxd3.in/xdtools/$id/machine/default/$ext")`" Condition=`"$when`">`n" +
+            "        <RegistryValue Root=`"HKLM`" Key=`"Software\Classes\.$ext`" Value=`"$progId`" Type=`"string`" KeyPath=`"yes`" />`n      </Component>`n"
+    }
+    $xml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<Wix xmlns=`"http://wixtoolset.org/schemas/v4/wxs`">`n  <Fragment>`n$search    <ComponentGroup Id=`"FileTypes`">`n$body    </ComponentGroup>`n  </Fragment>`n</Wix>`n"
     [IO.File]::WriteAllText($out, $xml, (New-Object Text.UTF8Encoding($false)))
-    [bool]$open.Count
+    $shown = ($default | Select-Object -First 4 | ForEach-Object { ".$_" }) -join ', '
+    [pscustomobject]@{ open = $open.Count; defaults = [int][bool]$default.Count
+        label = "Open $shown$(if ($default.Count -gt 4) { ' and similar' }) files with $name" }
 }
 
 function New-Installer([string] $wix, [string] $id, [hashtable] $names) {
@@ -200,12 +214,16 @@ function New-Installer([string] $wix, [string] $id, [hashtable] $names) {
     if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
     New-Item -ItemType Directory -Force $stage | Out-Null
     Copy-Item $exe $stage
+    if ($isLauncher) {
+        $helper = Join-Path $dist "$id\$id-helper.exe"
+        if (-not (Test-Path $helper)) { throw 'The launcher helper is missing. Run: build.bat launcher' }
+        Copy-Item $helper $stage
+    }
     $has = @{}
     foreach ($doc in 'LICENSE-APACHE', 'LICENSE-MIT', 'NOTICE') {
         $src = Join-Path $source $doc
         $has[$doc] = [int](Test-Path $src)
-        # The launcher's installer source names its notice file without an extension.
-        if ($has[$doc]) { Copy-Item $src (Join-Path $stage "$doc.txt"); if ($isLauncher) { Copy-Item $src (Join-Path $stage $doc) } }
+        if ($has[$doc]) { Copy-Item $src (Join-Path $stage "$doc.txt") }
     }
 
     $catalogPng = Get-ChildItem (Join-Path $root 'launcher\catalog\launcher-app-icons') -Filter "$id-*.png" -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -220,24 +238,23 @@ function New-Installer([string] $wix, [string] $id, [hashtable] $names) {
     $dialog = Join-Path $stage 'installer-dialog.bmp'
     New-InstallerArt $picture $name $banner $dialog
 
-    $msi = Join-Path $pkgs "$id-$version-windows-x64-setup.msi"
+    $msi = Join-Path $pkgs "$id-$version-windows-x64.msi"
     if (Test-Path $msi) { Remove-Item $msi -Force }
     $common = @('-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-ext', 'WixToolset.Util.wixext', '-culture', 'en-US',
         '-d', "Version=$msiVersion", '-d', "DisplayVersion=$version", '-d', "IconPath=$icon", '-d', "BannerBmp=$banner", '-d', "DialogBmp=$dialog",
         '-intermediateFolder', (Join-Path $stage 'obj'), '-o', $msi)
-    if ($isLauncher) {
-        if (-not $has['NOTICE']) { throw 'launcher\NOTICE is missing' }
-        $wxs = Join-Path $root 'launcher\packaging\windows'
-        $specific = @((Join-Path $wxs "$id.wxs"), '-loc', (Join-Path $wxs "$id.en-us.wxl"), '-d', "BinDir=$stage")
-    } else {
-        $fileTypes = Join-Path $stage 'file-types.wxs'
-        $hint = if (New-FileTypes $id $name $summary $fileTypes) { " To open your files with it by default, go to Settings, Apps, Default apps and pick $name." } else { '' }
-        $specific = @((Join-Path $here 'app.wxs'), $fileTypes, '-d', "DefaultAppsHint=$hint", '-loc', (Join-Path $here 'app.en-us.wxl'),
-            '-d', "AppId=$id", '-d', "AppName=$name", '-d', "Summary=$summary", '-d', "Publisher=$Publisher",
-            '-d', "UpgradeCode=$(New-NameGuid "parthxd3.in/xdtools/$id/upgrade")", '-d', "AppGuid=$(New-NameGuid "parthxd3.in/xdtools/$id/component/app")",
-            '-d', "StartMenuGuid=$(New-NameGuid "parthxd3.in/xdtools/$id/component/start-menu")", '-d', "DesktopGuid=$(New-NameGuid "parthxd3.in/xdtools/$id/component/desktop")", '-d', "StageDir=$stage",
-            '-d', "HasApache=$($has['LICENSE-APACHE'])", '-d', "HasMit=$($has['LICENSE-MIT'])", '-d', "HasNotice=$($has['NOTICE'])")
-    }
+    # The launcher keeps the identity it has always had: it looks itself up under these names.
+    $regKey = if ($isLauncher) { "Software\$Publisher\$name" } else { "Software\$name" }
+    $aumid = if ($isLauncher) { 'io.xdtools.xdtools-launcher' } else { '' }
+    $upgrade = if ($isLauncher) { 'B4525790-1DDD-537E-B6B8-38DF2964CCC0' } else { New-NameGuid "parthxd3.in/xdtools/$id/upgrade" }
+    $fileTypes = Join-Path $stage 'file-types.wxs'
+    $reg = New-FileTypes $id $name $summary $fileTypes
+    $hint = if ($reg.open) { " If a file type still opens in another program, pick $name for it in Settings, Apps, Default apps." } else { '' }
+    $specific = @((Join-Path $here 'app.wxs'), $fileTypes, '-d', "DefaultAppsHint=$hint", '-d', "HasDefaults=$($reg.defaults)", '-d', "DefaultsLabel=$($reg.label)", '-loc', (Join-Path $here 'app.en-us.wxl'),
+        '-d', "AppId=$id", '-d', "AppName=$name", '-d', "Summary=$summary", '-d', "Publisher=$Publisher",
+        '-d', "UpgradeCode=$upgrade", '-d', "RegKey=$regKey", '-d', "Aumid=$aumid", '-d', "HasHelper=$([int]$isLauncher)", '-d', "AppGuid=$(New-NameGuid "parthxd3.in/xdtools/$id/machine/app")",
+        '-d', "StartMenuGuid=$(New-NameGuid "parthxd3.in/xdtools/$id/machine/start-menu")", '-d', "DesktopGuid=$(New-NameGuid "parthxd3.in/xdtools/$id/machine/desktop")", '-d', "StageDir=$stage",
+        '-d', "HasApache=$($has['LICENSE-APACHE'])", '-d', "HasMit=$($has['LICENSE-MIT'])", '-d', "HasNotice=$($has['NOTICE'])")
     Invoke-Checked "installer for $id" { & $wix build @specific @common }
     # wix writes its debug symbols next to the installer; they are not part of a release.
     Remove-Item -Force -ErrorAction SilentlyContinue ([IO.Path]::ChangeExtension($msi, '.wixpdb'))

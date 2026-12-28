@@ -22,11 +22,19 @@ pub fn current_version() -> Option<Version> {
 
 /// How this copy is installed, if it's one the launcher knows how to replace.
 pub fn current() -> Option<Install> {
+    #[cfg(windows)]
+    if let Some(exe) = crate::own_update::installed_exe() {
+        return Some(Install::Msi(exe));
+    }
     craft_update::self_update::current(&craft_update::suite::LAUNCHER)
 }
 
 /// Whether this copy can update itself: [`current`] finds it and, on Windows, it is signed.
 pub fn is_self_updating() -> bool {
+    #[cfg(windows)]
+    if crate::own_update::installed_exe().is_some() {
+        return true;
+    }
     craft_update::self_update::is_self_updating(&craft_update::suite::LAUNCHER)
 }
 
@@ -80,6 +88,10 @@ pub fn just_updated_to(paths: &Paths, release: &Release) -> bool {
 
 /// The error of the last update, if it failed, once.
 pub fn take_failure(paths: &Paths) -> Option<String> {
+    #[cfg(windows)]
+    if let Some(error) = crate::own_update::take_failure(paths) {
+        return Some(error);
+    }
     let update_paths = to_update_paths(paths);
     craft_update::self_update::take_failure(&update_paths)
 }
@@ -94,12 +106,16 @@ pub fn update(
     release: &Release,
     repo: &str,
     platform: Platform,
-    _http: &Http,
+    #[cfg_attr(not(windows), allow(unused_variables))] http: &Http,
     paths: &Paths,
     stop: &Stop,
     phase: &mut dyn FnMut(JobPhase),
     last: &dyn Fn() -> Result<(), String>,
 ) -> Result<(), String> {
+    #[cfg(windows)]
+    if let Some(exe) = crate::own_update::installed_exe() {
+        return crate::own_update::update(&exe, release, platform, http, paths, stop, phase, last);
+    }
     let update_release = to_update_release(release, repo);
     let update_platform = to_update_platform(platform);
     let update_paths = to_update_paths(paths);
@@ -167,6 +183,10 @@ pub fn installs_from(install: &Install, release: &Release, platform: Platform) -
 
 /// Finishes an update when this program was started as the update helper.
 pub fn finish(args: &[OsString]) -> Option<Result<(), String>> {
+    #[cfg(windows)]
+    if let Some(done) = crate::own_update::finish(args) {
+        return Some(done);
+    }
     craft_update::self_update::finish(&craft_update::suite::LAUNCHER, args)
 }
 

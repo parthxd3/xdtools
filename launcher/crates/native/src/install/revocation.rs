@@ -42,29 +42,12 @@ pub(super) fn classify(error: Option<i32>) -> Status {
     }
 }
 
-/// Checks that `file`'s signing certificates aren't revoked. Call it only on a file whose
-/// signature and publisher already passed.
-///
-/// An unanswered check refuses before installation. Offline installs still work when Windows
-/// has usable cached trust information; being unable to check is not proof of a valid package.
-#[cfg(windows)]
-pub(super) fn check(file: &std::path::Path) -> Result<(), String> {
-    check_status(file, status(file, true)?)
-}
-
 /// Repeats revocation verification inside the helper without network retrieval. An untrusted
 /// caller can bypass the launcher's online check, so this must run before any installed copy is
 /// removed. An unknown cached answer refuses just as an unanswered online check does.
 #[cfg(windows)]
 pub fn check_cached(file: &std::path::Path) -> Result<(), String> {
     check_status(file, status(file, false)?)
-}
-
-/// Whether Windows' cache can't say if `file`'s certificates were withdrawn. The cache belongs to
-/// the account that asks.
-#[cfg(windows)]
-pub(super) fn unanswered_from_cache(file: &std::path::Path) -> Result<bool, String> {
-    Ok(status(file, false)? == Status::Unknown)
 }
 
 fn check_status(file: &std::path::Path, status: Status) -> Result<(), String> {
@@ -175,7 +158,7 @@ mod tests {
         let file = std::path::PathBuf::from(std::env::var_os("XDTOOLS_REVOCATION_REAL_MSI").unwrap_or_default());
         assert_eq!(status(&file, true), Ok(Status::Good));
         assert_eq!(status(&file, false), Ok(Status::Good));
-        assert_eq!(check(&file), Ok(()));
+        assert_eq!(check_cached(&file), Ok(()));
         assert_eq!(check_cached(&file), Ok(()));
     }
 }

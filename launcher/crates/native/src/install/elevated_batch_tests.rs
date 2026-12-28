@@ -2,6 +2,8 @@ use super::super::new_run;
 use super::super::tests::{SHA_A, SHA_B, split};
 use super::*;
 
+const LIST: &str = r"C:\Users\Jo O'Neil\Temp\app-list.json";
+
 fn member(app: &str, sha256: &str) -> Member {
     let file = PathBuf::from(format!(r"C:\Users\Jo O'Neil\downloads\{app}-0.13.0.msi"));
     Member { app: app.into(), package: Package { file, sha256: sha256.into(), version: "0.13.0".into() } }
@@ -15,22 +17,22 @@ fn copy(folder: Option<&str>) -> Copy {
 fn a_batch_round_trips_on_the_command_line() {
     let run = new_run().unwrap();
     let members = vec![member("xdfilm", SHA_A), member("xdphoto", SHA_B)];
-    let args = split(&parameters(&run, &members).unwrap());
-    assert_eq!(parse_args(&args), Some(Ok((run, members))));
+    let args = split(&parameters(&run, Path::new(LIST), &members).unwrap());
+    assert_eq!(parse_args(&args), Some(Ok((run, PathBuf::from(LIST), members))));
     assert_eq!(super::super::parse_args(&args), None, "a batch is never read as a downgrade");
 }
 
 #[test]
 fn the_helper_checks_every_part_of_a_batch_again() {
     let run = new_run().unwrap();
-    let args = split(&parameters(&run, &[member("xdfilm", SHA_A), member("xdphoto", SHA_B)]).unwrap());
+    let args = split(&parameters(&run, Path::new(LIST), &[member("xdfilm", SHA_A), member("xdphoto", SHA_B)]).unwrap());
     let refused = |args: &[OsString]| matches!(parse_args(args), Some(Err(_)));
-    for (at, bad) in [(1, r"..\x"), (2, "Film Craft"), (3, "0.13.0;"), (4, "ab"), (5, ""), (6, r"..\xdphoto"), (6, "xdfilm")] {
+    for (at, bad) in [(1, r"..\x"), (2, ""), (3, "Film Craft"), (4, "0.13.0;"), (5, "ab"), (6, ""), (7, r"..\xdphoto"), (7, "xdfilm")] {
         let mut changed = args.clone();
         changed[at] = bad.into();
         assert!(refused(&changed), "{at}: {bad}");
     }
-    assert!(refused(&args[..2]), "no members");
+    assert!(refused(&args[..3]), "no members");
     assert!(refused(&args[..args.len() - 1]), "an incomplete member");
     assert!(parse_args(&[]).is_none());
 }
@@ -40,14 +42,14 @@ fn a_member_that_could_break_out_of_its_quotes_or_overflow_the_line_installs_alo
     let mut quoted = member("xdphoto", SHA_A);
     quoted.package.file = PathBuf::from("C:\\a\"b.msi");
     let members = vec![(0, member("xdfilm", SHA_A)), (1, quoted), (2, member("xdwriter", SHA_B))];
-    let (fit, alone) = fitting(members.clone(), MAX_LINE);
+    let (fit, alone) = fitting(members.clone(), Path::new(LIST), MAX_LINE);
     assert_eq!(fit.iter().map(|(at, _)| *at).collect::<Vec<_>>(), [0, 2]);
     assert_eq!(alone, [1]);
 
     let run = new_run().unwrap();
     let both: Vec<Member> = fit.into_iter().map(|(_, m)| m).collect();
-    let exact = parameters(&run, &both).unwrap().len();
-    assert!(fitting(members.clone(), exact).0.len() == 2 && fitting(members, exact - 1).0.len() == 1, "the limit covers the whole line");
+    let exact = parameters(&run, Path::new(LIST), &both).unwrap().len();
+    assert!(fitting(members.clone(), Path::new(LIST), exact).0.len() == 2 && fitting(members, Path::new(LIST), exact - 1).0.len() == 1, "the limit covers the whole line");
 }
 
 /// #2079: the folder comes from the machine's registrations or not at all.
@@ -66,7 +68,8 @@ fn the_folder_is_the_one_every_all_users_copy_is_in() {
 fn an_app_joins_only_when_the_helper_would_use_the_same_folder() {
     let film = r"C:\Program Files\XDTools\XDFilm";
     let here = Some(Path::new(film));
-    assert!(!agrees(&[], None) && !agrees(&[], here), "a new install goes by itself");
+    assert!(agrees(&[], None), "a new install goes in its package's own folder");
+    assert!(!agrees(&[], here), "a new install in a chosen folder goes by itself");
     assert!(agrees(&[copy(Some(film))], here));
     assert!(!agrees(&[copy(Some(r"D:\XDFilm"))], here));
     assert!(!agrees(&[copy(Some(film))], None), "an update must keep its folder");
@@ -119,7 +122,7 @@ fn an_old_batch_run_is_cleared_and_other_files_are_not() {
 /// The helper refuses a job before it makes any folder, so this is safe to run anywhere.
 #[cfg(windows)]
 #[test]
-fn an_unsigned_launcher_never_starts_a_batch() {
+fn a_launcher_outside_program_files_never_starts_a_batch() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("xdfilm.msi");
     std::fs::write(&file, b"not a signed package").unwrap();

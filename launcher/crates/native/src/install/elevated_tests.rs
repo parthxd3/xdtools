@@ -366,12 +366,12 @@ fn the_helper_is_only_ever_the_one_beside_the_launcher() {
 
 #[cfg(windows)]
 #[test]
-fn an_unsigned_helper_is_never_started() {
+fn a_helper_outside_program_files_is_never_started() {
     let dir = tempfile::tempdir().unwrap();
     let helper = dir.path().join(HELPER);
     std::fs::write(&helper, b"not a signed program").unwrap();
     let error = checked_helper(&helper, &helper).unwrap_err();
-    assert!(error.contains("isn't signed") && error.contains("Nothing was changed"), "{error}");
+    assert!(error.contains("isn't in Program Files") && error.contains("Nothing was changed"), "{error}");
     let error = checked_helper(&helper, &dir.path().join("missing.exe")).unwrap_err();
     assert!(error.contains("couldn't find the installer helper"), "{error}");
 }
@@ -392,10 +392,8 @@ fn a_held_program_can_still_be_started_but_not_replaced() {
 }
 
 #[test]
-fn a_community_app_is_refused_before_any_prompt() {
-    let community = CraftApp::by_id("xdsolid").unwrap();
-    assert_eq!(community.kind, AppKind::Community);
-    let refused = refusal(community).unwrap();
-    assert!(refused.contains("Nothing was changed") && refused.contains(community.name), "{refused}");
-    assert_eq!(refusal(CraftApp::by_id("xdphoto").unwrap()), None);
+fn going_back_a_version_is_refused_before_any_prompt() {
+    let app = CraftApp::by_id("xdphoto").unwrap();
+    let refused = refusal(app).unwrap();
+    assert!(refused.contains("Nothing was changed") && refused.contains(app.name), "{refused}");
 }

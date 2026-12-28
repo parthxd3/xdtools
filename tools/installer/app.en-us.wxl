@@ -5,11 +5,11 @@
 -->
 <WixLocalization Culture="en-US" xmlns="http://wixtoolset.org/schemas/v4/wxl">
   <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}Welcome to [ProductName] [XDToolsVersion]" />
-  <String Id="WelcomeDlgDescription" Value="This installs [ProductName], one of the XDTools apps, on your computer.&#13;&#10;&#13;&#10;It installs for you only, so no administrator rights are needed. Click Next to continue." />
+  <String Id="WelcomeDlgDescription" Value="This installs [ProductName], part of XDTools, on your computer.&#13;&#10;&#13;&#10;It installs for everyone on this PC, so Windows will ask for administrator approval. Click Next to continue." />
   <!-- The folder page (XDToolsInstallDirDlg). -->
   <String Id="InstallDirDlgTitle" Value="{\WixUI_Font_Title}Choose where to install" />
   <String Id="InstallDirDlgDescription" Value="Click Next to install to the default folder, or click Change to pick another." />
-  <String Id="XDToolsInstallDirNote" Value="[ProductName] installs for you only, without administrator rights, so pick a folder you can write to (not Program Files). Updates install into the same folder." />
+  <String Id="XDToolsInstallDirNote" Value="Updates install into the same folder." />
   <String Id="XDToolsDesktopShortcut" Value="Create a desktop shortcut" />
   <String Id="VerifyReadyDlgInstallTitle" Value="{\WixUI_Font_Title}Ready to install [ProductName] [XDToolsVersion]" />
   <!-- Also shown after a repair or removal from the same wizard, so it doesn't say "installed". -->

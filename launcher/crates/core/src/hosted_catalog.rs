@@ -328,7 +328,10 @@ pub struct VerifiedCatalog {
 impl VerifiedCatalog {
     /// Signature verification always precedes parsing; even cached bytes are reverified.
     pub fn verify(bytes: &[u8], signature: &[u8]) -> Result<Self, String> {
-        Self::verify_with_key(bytes, signature, &pinned_key()?)
+        let verified = Self::verify_with_key(bytes, signature, &pinned_key()?)?;
+        // XDTools: the packages this catalog lists are the ones that may be installed for all users.
+        let _ = crate::feed::Feed::parse_signed_catalog(bytes, signature);
+        Ok(verified)
     }
 
     fn verify_with_key(bytes: &[u8], signature: &[u8], key: &VerifyingKey) -> Result<Self, String> {

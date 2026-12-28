@@ -55,6 +55,8 @@ pub mod proxy;
 pub mod queue;
 pub mod relocate;
 pub mod screenshots;
+#[cfg(windows)]
+mod own_update;
 pub mod self_update;
 pub mod shortcut_icons;
 pub mod shortcut_lnk;

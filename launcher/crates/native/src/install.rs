@@ -225,6 +225,13 @@ pub(crate) fn install_nightly_at(
     install_at_with_profile(request, job, commit, Some(profile), Some(lease))
 }
 
+/// Whether installing `kind` takes the place of a portable copy the launcher put there itself.
+fn retires_portable(kind: PackageKind, existing: Option<&Installed>, previous: Option<&Record>) -> bool {
+    kind == PackageKind::Msi
+        && previous.is_some_and(|record| record.kind == PackageKind::PortableZip)
+        && existing.is_none_or(|copy| copy.source == InstallSource::Launcher)
+}
+
 struct InstallRequest<'a> {
     app: &'a CraftApp,
     release: &'a Release,
@@ -270,10 +277,14 @@ fn install_at_with_profile(
     // Every early way out below gives the job's place in its batch back (see [`BatchPlace`]).
     #[cfg_attr(not(any(target_os = "linux", windows)), allow(unused_mut, unused_variables))]
     let mut batch = BatchPlace(job.batch.take());
+    // XDTools: a portable copy becomes a properly installed program: a new install in Program Files,
+    // after which the portable files go (`retire_portable`).
+    let retires = retires_portable(kind, existing, previous);
+    let kept = existing.filter(|_| !retires);
     #[allow(unused_variables)]
-    let destination = destination(app, kind, existing, previous, job.install_locations)?;
+    let destination = destination(app, kind, kept, previous, job.install_locations)?;
     #[cfg(windows)]
-    let destination = msi_update_folder(app, kind, existing, destination);
+    let destination = msi_update_folder(app, kind, kept, destination);
     if let Some(inst) = existing
         && inst.source.launcher_can_update()
         && process::is_running(Path::new(&inst.location))
@@ -314,7 +325,7 @@ fn install_at_with_profile(
             |code| crate::detect::windows::record_scope(app, code),
         )?;
         // A fresh install is machine-wide (Program Files); an update keeps the context of the copy it replaces.
-        crate::msi_context::install_scope(updated, existing.is_none())
+        crate::msi_context::install_scope(updated, kept.is_none())
     } else {
         None
     };
@@ -569,6 +580,13 @@ fn install_at_with_profile(
     // again and skips the transfer.
     if result.is_ok() {
         let _ = std::fs::remove_file(&file);
+        #[cfg(windows)]
+        if retires
+            && let Some(old) = previous
+            && let Err(e) = crate::portable::remove(app, old)
+        {
+            log::warn!("{}: installed, but the old portable copy couldn't be removed: {e}", app.name);
+        }
         if let Some((previous, ..)) = &rollback {
             let _ = std::fs::remove_file(previous);
         }
@@ -3079,8 +3097,16 @@ pub mod windows {
     fn checked_install(app: &CraftApp, package: &Package<'_>, destination: Option<&Path>, scope: Option<MsiScope>) -> Result<(), String> {
         let resolved = msi_path(package.file)?;
         let _held = held::hold(&resolved, package.sha256)?;
-        held::check_publisher(app, &resolved, scope == Some(MsiScope::PerMachine))?;
+        held::check_listed(app, package.sha256, scope == Some(MsiScope::PerMachine))?;
         run_direct(&resolved, destination, scope)
+    }
+
+    /// Installs `file` once `list`, its signature checked, names it as `id`'s: the launcher's own update.
+    pub(crate) fn install_listed(list: &xdtools_launcher_core::signed_list::SignedList, id: &str, file: &Path, sha256: &str) -> Result<(), String> {
+        let resolved = msi_path(file)?;
+        let _held = held::hold(&resolved, sha256)?;
+        list.check(id, sha256)?;
+        run_direct(&resolved, None, None)
     }
 
     /// One app's install in an "update all".
@@ -3237,9 +3263,9 @@ pub mod windows {
                     return Err(elevated::no_folder(app.name).into());
                 }
                 // The helper checks these again itself; this only spares a prompt for packages it would refuse.
-                held::check_publisher(app, chosen.file, true)?;
+                held::check_listed(app, chosen.sha256, true)?;
                 if let Some(previous) = &previous_package {
-                    held::check_publisher(app, previous.file, true)?;
+                    held::check_listed(app, previous.sha256, true)?;
                 }
                 let package =
                     |p: &Package<'_>| elevated::Package { file: p.file.to_path_buf(), sha256: p.sha256.to_string(), version: p.version.to_string() };

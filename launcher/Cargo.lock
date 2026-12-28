@@ -8186,7 +8186,7 @@ checksum = "163b33ed8786455e2fa5d72f554057ce3f3182425434f756cd39c99839d88e23"
 
 [[package]]
 name = "xdtools-launcher"
-version = "0.21.3"
+version = "0.22.0"
 dependencies = [
  "eframe",
  "egui",
@@ -8214,7 +8214,7 @@ dependencies = [
 
 [[package]]
 name = "xdtools-launcher-core"
-version = "0.21.3"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek 2.2.0",
@@ -8229,7 +8229,7 @@ dependencies = [
 
 [[package]]
 name = "xdtools-launcher-helper"
-version = "0.21.3"
+version = "0.22.0"
 dependencies = [
  "log",
  "sha2 0.10.9",
@@ -8240,14 +8240,14 @@ dependencies = [
 
 [[package]]
 name = "xdtools-launcher-mcp"
-version = "0.21.3"
+version = "0.22.0"
 dependencies = [
  "craft-ai-mcp",
 ]
 
 [[package]]
 name = "xdtools-launcher-native"
-version = "0.21.3"
+version = "0.22.0"
 dependencies = [
  "craft-ai-agents",
  "craft-ai-core",
@@ -8278,7 +8278,7 @@ dependencies = [
 
 [[package]]
 name = "xdtools-launcher-ui-egui"
-version = "0.21.3"
+version = "0.22.0"
 dependencies = [
  "craft-font-manager",
  "craft-font-store",
@@ -8307,7 +8307,7 @@ dependencies = [
 
 [[package]]
 name = "xdtools-launcher-web"
-version = "0.21.3"
+version = "0.22.0"
 dependencies = [
  "eframe",
  "egui",
@@ -8354,7 +8354,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.21.3"
+version = "0.22.0"
 dependencies = [
  "image",
  "jiff",

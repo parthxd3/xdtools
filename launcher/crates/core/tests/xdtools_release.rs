@@ -19,7 +19,7 @@ fn published_catalog_offers_installable_releases() {
         // An app that has no package yet has no entry: the launcher shows it without a download.
         let FeedAnswer::Fresh(found) = feed.answer(app, now) else { continue };
         let Some(release) = found else { continue };
-        let package = format!("{id}-{}-windows-x64-portable.exe", release.version.as_ref().unwrap());
+        let package = format!("{id}-{}-windows-x64.msi", release.version.as_ref().unwrap());
         let asset = release.assets.iter().find(|a| a.name == package).unwrap_or_else(|| panic!("{id}: no accepted asset {package}"));
         assert!(asset.sha256.is_some() && asset.size > 0, "{id}: checksum and size");
         println!("{id} {} from {}", release.version.as_ref().unwrap(), release.tag);

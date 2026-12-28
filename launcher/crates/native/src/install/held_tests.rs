@@ -52,16 +52,9 @@ fn the_folders_above_a_held_package_cannot_be_renamed() {
 }
 
 #[test]
-fn only_a_development_build_skips_the_publisher_check_for_an_unsigned_launcher() {
-    assert!(!skips_unsigned_self(false), "a release build must refuse");
-    assert!(skips_unsigned_self(true));
-}
-
-#[test]
-fn only_an_official_apps_all_users_install_needs_the_publisher() {
+fn only_an_official_apps_all_users_install_needs_the_signed_list() {
     let official = CraftApp::by_id("xdphoto").unwrap();
-    let community = xdtools_launcher_core::catalog::SUITE.iter().find(|a| a.kind == AppKind::Community).unwrap();
-    assert!(needs_publisher(official, true));
-    assert!(!needs_publisher(official, false));
-    assert!(!needs_publisher(community, true));
+    assert!(needs_listing(official, true));
+    assert!(!needs_listing(official, false));
+    assert!(check_listed(official, &"0".repeat(64), true).is_err(), "a package nobody listed");
 }

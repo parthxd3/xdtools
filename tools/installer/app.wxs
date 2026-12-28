@@ -13,14 +13,15 @@
     StageDir     a folder holding <AppId>.exe and the licence texts named by the Has* values
     IconPath, BannerBmp, DialogBmp       the "Installed apps" icon and the wizard's art
 
-  It installs for the current user only, so it never asks for administrator rights: by default
-  into %LOCALAPPDATA%\Programs\XDTools\<AppName>, with a Start menu shortcut, an optional
-  desktop shortcut and an entry in "Installed apps" to remove it. The wizard is Welcome, a folder
+    RegKey       Software\XD Photo       where the install folder and choices are remembered
+    HasHelper    1 for the launcher, whose installer helper travels with it
+    Aumid        the taskbar identity of the shortcuts, or empty
+
+  It installs for everyone on the PC, so Windows asks for administrator approval: by default into
+  Program Files\XDTools\<AppName>, with a Start menu shortcut, an optional desktop shortcut and an
+  entry in "Installed apps" to remove it. The wizard is Welcome, a folder
   page with the desktop-shortcut box, Ready, progress and a Finish page that offers to start the
   app. A later version installs into the folder the earlier one used and keeps the shortcut choice.
-
-  A per-user package can't key a component on a file (ICE38), so each component is keyed on a
-  value under HKCU, and the folders it creates are removed on uninstall (ICE64).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
@@ -29,7 +30,7 @@
       Manufacturer="$(var.Publisher)"
       Version="$(var.Version)"
       UpgradeCode="$(var.UpgradeCode)"
-      Scope="perUser"
+      Scope="perMachine"
       Compressed="yes"
       Language="1033">
     <SummaryInformation Description="$(var.Summary)" Manufacturer="$(var.Publisher)" />
@@ -45,11 +46,9 @@
     <Property Id="ARPHELPLINK" Value="https://github.com/parthxd3/xdtools/issues" />
     <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
 
-    <StandardDirectory Id="LocalAppDataFolder">
-      <Directory Id="LocalProgramsFolder" Name="Programs">
-        <Directory Id="SuiteFolder" Name="XDTools">
-          <Directory Id="INSTALLFOLDER" Name="$(var.AppName)" />
-        </Directory>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="SuiteFolder" Name="XDTools">
+        <Directory Id="INSTALLFOLDER" Name="$(var.AppName)" />
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
@@ -58,15 +57,16 @@
     <!-- An update installs where the user put the previous version. -->
     <Property Id="INSTALLFOLDER" Secure="yes" />
     <Property Id="PREVIOUSINSTALLFOLDER" Secure="yes">
-      <RegistrySearch Id="PreviousInstallFolder" Root="HKCU" Key="Software\$(var.AppName)" Name="InstallDir" Type="raw" />
+      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="$(var.RegKey)" Name="InstallDir" Type="raw" />
     </Property>
     <SetProperty Id="INSTALLFOLDER" Action="RestoreInstallFolder" Value="[PREVIOUSINSTALLFOLDER]"
         Before="CostInitialize" Sequence="both" Condition="PREVIOUSINSTALLFOLDER AND NOT INSTALLFOLDER" />
 
     <!-- The desktop shortcut: ticked on a first install, and an update keeps the last choice.
          msiexec ... INSTALLDESKTOPSHORTCUT=0 or 1 on the command line wins. -->
+    <Property Id="INSTALLDESKTOPSHORTCUT" Secure="yes" />
     <Property Id="PREVIOUSDESKTOPSHORTCUT">
-      <RegistrySearch Id="PreviousDesktopShortcut" Root="HKCU" Key="Software\$(var.AppName)" Name="DesktopShortcutChoice" Type="raw" />
+      <RegistrySearch Id="PreviousDesktopShortcut" Root="HKLM" Key="$(var.RegKey)" Name="DesktopShortcutChoice" Type="raw" />
     </Property>
     <SetProperty Id="INSTALLDESKTOPSHORTCUT" Value="1" After="AppSearch" Sequence="first"
         Condition="NOT INSTALLDESKTOPSHORTCUT AND ((NOT Installed AND NOT WIX_UPGRADE_DETECTED AND NOT PREVIOUSDESKTOPSHORTCUT) OR PREVIOUSDESKTOPSHORTCUT = &quot;1&quot;)" />
@@ -74,6 +74,19 @@
         Condition="NOT (INSTALLDESKTOPSHORTCUT = &quot;1&quot;)" />
     <SetProperty Id="DESKTOPSHORTCUTCHOICE" Action="RememberDesktopShortcut" Value="1" Before="InstallInitialize" Sequence="execute"
         Condition="INSTALLDESKTOPSHORTCUT = &quot;1&quot;" />
+
+    <!-- Becoming the default app for its main file types: ticked at first, and an update keeps the
+         last choice. msiexec ... SETDEFAULTS=0 or 1 on the command line wins. -->
+    <Property Id="SETDEFAULTS" Secure="yes" />
+    <Property Id="PREVIOUSDEFAULTS">
+      <RegistrySearch Id="PreviousDefaults" Root="HKLM" Key="$(var.RegKey)" Name="DefaultsChoice" Type="raw" />
+    </Property>
+    <SetProperty Id="SETDEFAULTS" Value="1" After="AppSearch" Sequence="first"
+        Condition="NOT SETDEFAULTS AND NOT (PREVIOUSDEFAULTS = &quot;0&quot;)" />
+    <SetProperty Id="DEFAULTSCHOICE" Action="RememberNoDefaults" Value="0" Before="InstallInitialize" Sequence="execute"
+        Condition="NOT (SETDEFAULTS = &quot;1&quot;)" />
+    <SetProperty Id="DEFAULTSCHOICE" Action="RememberDefaults" Value="1" Before="InstallInitialize" Sequence="execute"
+        Condition="SETDEFAULTS = &quot;1&quot;" />
 
     <Feature Id="Main" Title="$(var.AppName)" Level="1">
       <ComponentGroupRef Id="AppFiles" />
@@ -120,6 +133,9 @@
         <Control Id="PerUserNote" Type="Text" X="20" Y="146" Width="330" Height="24" NoPrefix="yes" Text="!(loc.XDToolsInstallDirNote)" />
 
         <Control Id="DesktopShortcut" Type="CheckBox" X="20" Y="186" Width="330" Height="17" Property="INSTALLDESKTOPSHORTCUT" CheckBoxValue="1" Text="!(loc.XDToolsDesktopShortcut)" />
+        <?if $(var.HasDefaults) = 1 ?>
+        <Control Id="SetDefaults" Type="CheckBox" X="20" Y="206" Width="330" Height="17" Property="SETDEFAULTS" CheckBoxValue="1" Text="$(var.DefaultsLabel)" />
+        <?endif?>
       </Dialog>
     </UI>
     <WixVariable Id="WixUIBannerBmp" Value="$(var.BannerBmp)" />
@@ -140,7 +156,11 @@
   <Fragment>
     <ComponentGroup Id="AppFiles">
       <Component Id="App" Directory="INSTALLFOLDER" Guid="$(var.AppGuid)">
-        <File Id="AppExe" Source="$(var.StageDir)\$(var.AppId).exe" KeyPath="no" />
+        <File Id="AppExe" Source="$(var.StageDir)\$(var.AppId).exe" KeyPath="yes" />
+        <!-- The launcher's helper: it installs several apps behind one permission prompt. -->
+        <?if $(var.HasHelper) = 1 ?>
+        <File Id="HelperExe" Source="$(var.StageDir)\$(var.AppId)-helper.exe" KeyPath="no" />
+        <?endif?>
         <!-- The licences require their text and the upstream notice to travel with the program. -->
         <?if $(var.HasApache) = 1 ?>
         <File Id="LicenseApache" Source="$(var.StageDir)\LICENSE-APACHE.txt" KeyPath="no" />
@@ -152,26 +172,32 @@
         <File Id="Notice" Source="$(var.StageDir)\NOTICE.txt" KeyPath="no" />
         <?endif?>
         <!-- Read back by the next version's installer, and by XDTools Launcher to find this copy. -->
-        <RegistryValue Root="HKCU" Key="Software\$(var.AppName)" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" KeyPath="yes" />
-        <RegistryValue Root="HKCU" Key="Software\$(var.AppName)" Name="DesktopShortcutChoice" Value="[DESKTOPSHORTCUTCHOICE]" Type="string" />
+        <RegistryValue Root="HKLM" Key="$(var.RegKey)" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+        <RegistryValue Root="HKLM" Key="$(var.RegKey)" Name="DesktopShortcutChoice" Value="[DESKTOPSHORTCUTCHOICE]" Type="string" />
+        <RegistryValue Root="HKLM" Key="$(var.RegKey)" Name="DefaultsChoice" Value="[DEFAULTSCHOICE]" Type="string" />
         <!-- Win+R "<AppId>". -->
-        <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\$(var.AppId).exe" Value="[#AppExe]" Type="string" />
-        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
-        <RemoveFolder Id="RemoveSuiteFolder" Directory="SuiteFolder" On="uninstall" />
-        <RemoveFolder Id="RemoveLocalProgramsFolder" Directory="LocalProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\$(var.AppId).exe" Value="[#AppExe]" Type="string" />
       </Component>
 
       <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="$(var.StartMenuGuid)">
         <Shortcut Id="StartMenuShortcut" Name="$(var.AppName)" Description="$(var.Summary)"
-            Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
-        <RegistryValue Root="HKCU" Key="Software\$(var.AppName)" Name="StartMenuShortcut" Value="1" Type="integer" KeyPath="yes" />
+            Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER">
+          <?if "$(var.Aumid)" != "" ?>
+          <ShortcutProperty Key="System.AppUserModel.ID" Value="$(var.Aumid)" />
+          <?endif?>
+        </Shortcut>
+        <RegistryValue Root="HKLM" Key="$(var.RegKey)" Name="StartMenuShortcut" Value="1" Type="integer" KeyPath="yes" />
       </Component>
 
       <!-- Only when the folder page's box is ticked; removed on uninstall like everything else. -->
       <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="$(var.DesktopGuid)" Condition="INSTALLDESKTOPSHORTCUT = &quot;1&quot;">
         <Shortcut Id="DesktopShortcut" Name="$(var.AppName)" Description="$(var.Summary)"
-            Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
-        <RegistryValue Root="HKCU" Key="Software\$(var.AppName)" Name="DesktopShortcut" Value="1" Type="integer" KeyPath="yes" />
+            Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER">
+          <?if "$(var.Aumid)" != "" ?>
+          <ShortcutProperty Key="System.AppUserModel.ID" Value="$(var.Aumid)" />
+          <?endif?>
+        </Shortcut>
+        <RegistryValue Root="HKLM" Key="$(var.RegKey)" Name="DesktopShortcut" Value="1" Type="integer" KeyPath="yes" />
       </Component>
     </ComponentGroup>
   </Fragment>

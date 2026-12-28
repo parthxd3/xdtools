@@ -4,19 +4,17 @@ Twenty native creative apps for Windows and one launcher to install and open the
 
 Website: https://parthxd3.github.io/xdtools/
 
-Get the launcher from the [latest release](../../releases/latest), which holds every program: download
-`xdtools-launcher-…-windows-x64-setup.msi` and run it. It installs XDTools Launcher, which lists every app
-and installs the ones you pick. Each app also has its own `…-setup.msi` installer on the same page.
+1. Download [XDTools Launcher](https://github.com/parthxd3/xdtools/releases/latest/download/XDTools-Launcher-Setup.msi)
+   and install it.
+2. Open it, click *Install* on the apps you want.
 
-The installers install for you only, so they never ask for administrator rights. They add a Start menu
-shortcut (and a desktop shortcut if you want one) and can be removed from Windows' *Installed apps*, where
-the publisher is shown as Parthxd3.in. Each app opens its own documents on double-click; to make it the
-default for a type another program already has, pick it in Windows' *Settings > Apps > Default apps*.
+Each app is installed as a normal Windows program: into `Program Files\XDTools`, with a Start menu shortcut and
+its own entry in *Installed apps* (publisher Parthxd3.in). Windows asks for administrator approval. The apps
+become the default for their file types (`.docx`, `.xlsx`, `.pptx`, `.pdf` and more). If you already chose
+another program for a type, Windows keeps that choice; change it in *Settings > Apps > Default apps*.
 
-If you would rather not install anything, every program is also a single `.exe` on the
-[releases page](../../releases).
-
-The programs and installers are not code-signed, so Windows SmartScreen may warn the first time you run one.
+The programs are not code-signed, so Windows SmartScreen may warn the first time you run the installer. The
+launcher itself installs an app only when its checksum is in the app list signed with the XDTools key.
 
 ## Credit and license
 
@@ -37,8 +35,7 @@ Needs Rust, the Visual Studio C++ build tools, Python and Node, and the .NET SDK
 | `build.bat` | builds every app in `apps\` and the launcher into `dist\` |
 | `build.bat xdphoto` | builds one app |
 | `build.bat installers` | makes a setup installer for every built program in `dist\packages\` |
-| `publish.bat` | uploads every program as a single `.exe` and updates the launcher's app list |
-| `publish.bat installers` | uploads the setup installers as the latest release |
+| `publish.bat` | uploads the installers as the latest release and updates the launcher's app list |
 
 App sources are not in this repository. Download an app's source from upstream into `apps\<name>`
 and run `python -I tools\rebrand.py apps\<name>` to rename it.
