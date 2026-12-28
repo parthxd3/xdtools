@@ -77,6 +77,8 @@
 
     <Feature Id="Main" Title="$(var.AppName)" Level="1">
       <ComponentGroupRef Id="AppFiles" />
+      <!-- Written per app by make-installers.ps1 from file-types.json; empty for an app without any. -->
+      <ComponentGroupRef Id="FileTypes" />
     </Feature>
 
     <!-- WixUI_InstallDir without its licence page (the code is MIT OR Apache-2.0: nothing to
@@ -127,7 +129,7 @@
     <Property Id="XDToolsVersion" Value="$(var.DisplayVersion)" />
 
     <!-- Finish page: say where to find the app, and offer to start it (ticked by default). -->
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="$(var.AppName) $(var.DisplayVersion) is installed. Start it any time from the Start menu." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="$(var.AppName) $(var.DisplayVersion) is installed. Start it any time from the Start menu.$(var.DefaultAppsHint)" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch $(var.AppName)" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <Property Id="WixShellExecTarget" Value="[#AppExe]" />

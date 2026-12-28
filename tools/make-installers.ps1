@@ -11,9 +11,15 @@
 # The file name ends in -setup on purpose: the launcher reads <app>-<version>-windows-x64.msi as
 # a package it should install itself, machine-wide, which only works for signed packages.
 #
+# It also tells Windows which files the app opens (tools\installer\file-types.json): the app's own
+# documents open in it on double-click, and for every other type it is listed in "Open with" and in
+# Settings > Default apps. Windows lets only the user hand over a type another program already has.
+#
+# Several installers are made at the same time (-Jobs, 4 by default).
+#
 # Needs the .NET SDK. WiX Toolset 5.0.2 and its two extensions are fetched on first use.
 # Prints one object per installer: id, version, msi, size_bytes, sha256.
-param([string[]] $Only)
+param([string[]] $Only, [int] $Jobs = 4, [string] $ResultFile)
 
 $ErrorActionPreference = 'Stop'
 $Publisher = 'Parthxd3.in'
@@ -135,6 +141,48 @@ function New-InstallerArt([string] $picture, [string] $label, [string] $bannerOu
     }
 }
 
+# The registry entries that make Windows offer the app for its file types, as a WiX fragment.
+function New-FileTypes([string] $id, [string] $name, [string] $summary, [string] $out) {
+    $types = (Get-Content -Raw -Encoding UTF8 (Join-Path $here 'file-types.json') | ConvertFrom-Json).$id
+    $own = @($types.own | Where-Object { $_ }); $open = @($types.open | Where-Object { $_ })
+    $esc = { param($s) [Security.SecurityElement]::Escape($s) }
+    $rows = New-Object System.Collections.Generic.List[string]
+    $add = { param($key, $valueName, $value, $extra)
+        $n = if ($valueName) { " Name=`"$(& $esc $valueName)`"" }
+        $rows.Add("        <RegistryValue Root=`"HKCU`" Key=`"$(& $esc $key)`"$n Value=`"$(& $esc $value)`" Type=`"string`"$extra />") }
+    if ($own.Count + $open.Count) {
+        $caps = "Software\$name\Capabilities"
+        & $add "Software\RegisteredApplications" $name $caps ' KeyPath="yes"'
+        & $add $caps 'ApplicationName' $name
+        & $add $caps 'ApplicationDescription' $summary
+        & $add $caps 'ApplicationIcon' '[#AppExe],0'
+        $command = '"[#AppExe]" "%1"'
+        foreach ($kind in @(@("XDTools.$id.Document", "$name document", $own), @("XDTools.$id.File", "$name file", $open))) {
+            $progId, $label, $exts = $kind
+            if (-not $exts.Count) { continue }
+            $class = "Software\Classes\$progId"
+            & $add $class '' $label
+            & $add "$class\DefaultIcon" '' '[#AppExe],0'
+            & $add "$class\Application" 'ApplicationName' $name
+            & $add "$class\shell\open\command" '' $command
+            foreach ($ext in $exts) {
+                & $add "Software\Classes\.$ext\OpenWithProgids" $progId ''
+                & $add "$caps\FileAssociations" ".$ext" $progId
+                & $add "Software\Classes\Applications\$id.exe\SupportedTypes" ".$ext" ''
+            }
+        }
+        foreach ($ext in $own) { & $add "Software\Classes\.$ext" '' "XDTools.$id.Document" }
+        & $add "Software\Classes\Applications\$id.exe" 'FriendlyAppName' $name
+        & $add "Software\Classes\Applications\$id.exe\shell\open\command" '' $command
+    }
+    $body = if ($rows.Count) {
+        "      <Component Id=`"FileTypes`" Directory=`"INSTALLFOLDER`" Guid=`"$(New-NameGuid "parthxd3.in/xdtools/$id/component/file-types")`">`n$($rows -join "`n")`n      </Component>`n"
+    }
+    $xml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<Wix xmlns=`"http://wixtoolset.org/schemas/v4/wxs`">`n  <Fragment>`n    <ComponentGroup Id=`"FileTypes`">`n$body    </ComponentGroup>`n  </Fragment>`n</Wix>`n"
+    [IO.File]::WriteAllText($out, $xml, (New-Object Text.UTF8Encoding($false)))
+    [bool]$open.Count
+}
+
 function New-Installer([string] $wix, [string] $id, [hashtable] $names) {
     $exe = Join-Path $dist "$id\$id.exe"
     $info = (Get-Item $exe).VersionInfo
@@ -182,7 +230,9 @@ function New-Installer([string] $wix, [string] $id, [hashtable] $names) {
         $wxs = Join-Path $root 'launcher\packaging\windows'
         $specific = @((Join-Path $wxs "$id.wxs"), '-loc', (Join-Path $wxs "$id.en-us.wxl"), '-d', "BinDir=$stage")
     } else {
-        $specific = @((Join-Path $here 'app.wxs'), '-loc', (Join-Path $here 'app.en-us.wxl'),
+        $fileTypes = Join-Path $stage 'file-types.wxs'
+        $hint = if (New-FileTypes $id $name $summary $fileTypes) { " To open your files with it by default, go to Settings, Apps, Default apps and pick $name." } else { '' }
+        $specific = @((Join-Path $here 'app.wxs'), $fileTypes, '-d', "DefaultAppsHint=$hint", '-loc', (Join-Path $here 'app.en-us.wxl'),
             '-d', "AppId=$id", '-d', "AppName=$name", '-d', "Summary=$summary", '-d', "Publisher=$Publisher",
             '-d', "UpgradeCode=$(New-NameGuid "parthxd3.in/xdtools/$id/upgrade")", '-d', "AppGuid=$(New-NameGuid "parthxd3.in/xdtools/$id/component/app")",
             '-d', "StartMenuGuid=$(New-NameGuid "parthxd3.in/xdtools/$id/component/start-menu")", '-d', "DesktopGuid=$(New-NameGuid "parthxd3.in/xdtools/$id/component/desktop")", '-d', "StageDir=$stage",
@@ -205,8 +255,39 @@ if ($Only) { $built = $built | Where-Object { $Only -contains $_.Name } }
 if (-not $built) { throw 'No built programs in dist\. Run build.bat first.' }
 $wix = Get-Wix
 $names = Get-CatalogNames
+
+# Several at once: each runs in a process of its own, with its own staging folder and output file.
+if (@($built).Count -gt 1 -and $Jobs -gt 1) {
+    $queue = New-Object System.Collections.Queue (, @($built | Sort-Object { -(Get-Item (Join-Path $_.FullName "$($_.Name).exe")).Length }))
+    $logs = Join-Path $dist 'logs'; New-Item -ItemType Directory -Force $logs | Out-Null
+    $running = @(); $failed = @()
+    while ($queue.Count -or $running.Count) {
+        while ($queue.Count -and $running.Count -lt $Jobs) {
+            $id = $queue.Dequeue().Name
+            $result = Join-Path $pkgs "_$id-setup.json"; Remove-Item $result -Force -ErrorAction SilentlyContinue
+            $log = Join-Path $logs "$id-setup.log"
+            $p = Start-Process powershell -WindowStyle Hidden -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err" -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Only', $id, '-Jobs', '1', '-ResultFile', "`"$result`""
+            $null = $p.Handle
+            $running += [pscustomobject]@{ id = $id; proc = $p; result = $result; log = $log }
+        }
+        Start-Sleep -Milliseconds 300
+        foreach ($job in @($running | Where-Object { $_.proc.HasExited })) {
+            if ($job.proc.ExitCode -eq 0 -and (Test-Path $job.result)) {
+                $made = Get-Content -Raw -Encoding UTF8 $job.result | ConvertFrom-Json
+                Remove-Item $job.result, "$($job.log).err" -Force -ErrorAction SilentlyContinue
+                Write-Host "  installer $(Split-Path -Leaf $made.msi)  $([int]($made.size_bytes / 1MB)) MB"
+                $made
+            } else { $failed += $job.id; Write-Host "  installer for $($job.id) FAILED: see $($job.log)" }
+        }
+        $running = @($running | Where-Object { -not $_.proc.HasExited })
+    }
+    if ($failed) { throw "no installer was made for: $($failed -join ', ')" }
+    return
+}
+
 foreach ($program in $built) {
     $made = New-Installer $wix $program.Name $names
+    if ($ResultFile) { [IO.File]::WriteAllText($ResultFile, ($made | ConvertTo-Json), (New-Object Text.UTF8Encoding($false))) }
     Write-Host "  installer $(Split-Path -Leaf $made.msi)  $([int]($made.size_bytes / 1MB)) MB"
     $made
 }

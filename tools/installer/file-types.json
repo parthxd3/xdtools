@@ -1,0 +1,22 @@
+{
+  "_": "File types each installer registers. own: the app's document format, opened by it on double-click. open: types it can also open; it is offered in 'Open with' and Settings > Default apps, but never takes them over by itself.",
+  "xdanimate":   { "own": ["xdanimate"], "open": ["fla", "xfl", "lottie"] },
+  "xdanything":  { "own": ["cany"], "open": [] },
+  "xdaudio":     { "own": ["scraft"], "open": ["wav", "aif", "aiff", "flac", "mp3", "mid", "midi"] },
+  "xdbeats":     { "own": ["loopproj"], "open": [] },
+  "xdcad":       { "own": [], "open": ["dwg", "dxf"] },
+  "xdeffects":   { "own": ["ecproj"], "open": [] },
+  "xdfilm":      { "own": ["fcproj"], "open": ["mp4", "m4v", "mov", "mkv", "webm", "avi", "mxf", "mpg", "mpeg", "3gp", "m2ts", "mts"] },
+  "xdinterface": { "own": ["xdinterface"], "open": ["fig", "jam", "sketch", "svg", "png", "jpg", "jpeg"] },
+  "xdlayout":    { "own": ["xdlayout"], "open": ["idml", "indd", "indt"] },
+  "xdlight":     { "own": [], "open": ["jpg", "jpeg", "png", "tif", "tiff", "webp", "dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "pef"] },
+  "xdmaterial":  { "own": ["mcraft"], "open": ["mcmat", "sbs"] },
+  "xdpdf":       { "own": [], "open": ["pdf"] },
+  "xdphoto":     { "own": ["pcraft"], "open": ["psd", "psb", "png", "jpg", "jpeg", "tif", "tiff", "webp", "gif", "bmp", "tga", "ico", "exr", "hdr", "avif", "qoi", "kra", "ora", "pdn"] },
+  "xdsheets":    { "own": [], "open": ["xlsx", "xlsm", "xlsb", "ods", "csv", "tsv"] },
+  "xdslides":    { "own": ["xdslides"], "open": ["pptx", "potx", "ppsx", "ppt", "pot", "pps"] },
+  "xdstencil":   { "own": ["xdstencil"], "open": ["svg"] },
+  "xdtexture":   { "own": ["tcraft"], "open": ["glb", "gltf", "fbx", "obj", "dae", "ply", "stl", "abc", "usd", "usda", "usdc", "usdz"] },
+  "xdvector":    { "own": ["xdvector", "vctemplate"], "open": ["svg", "svgz", "ai", "ait", "eps", "pdf", "dxf", "dwg", "emf", "wmf", "afdesign", "plt"] },
+  "xdwriter":    { "own": [], "open": ["docx", "docm", "dotx", "dotm", "doc", "dot", "odt", "rtf", "txt", "md"] }
+}
